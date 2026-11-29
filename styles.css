@@ -9602,3 +9602,110 @@ svg.thoune-bat,
   .thoune-welcome .welcome-stars span{animation:none !important;opacity:.55}
   .thoune-welcome #welcome-skip{transition:none}
 }
+
+
+/* =========================================================
+   GUMBO STORE v3 — correção definitiva da abertura e header
+   ========================================================= */
+.thoune-welcome{
+  background-color:#030817 !important;
+  background-image:
+    linear-gradient(180deg,rgba(2,8,24,.16),rgba(2,12,34,.34)),
+    url("./gumbo-estrelas.webp") !important;
+  background-position:center center,center center !important;
+  background-size:cover,cover !important;
+  background-repeat:no-repeat,no-repeat !important;
+}
+.thoune-welcome::before{
+  background:linear-gradient(180deg,rgba(2,8,24,.08),rgba(2,12,34,.28)) !important;
+}
+.thoune-welcome .welcome-content{
+  border-color:rgba(91,180,255,.82) !important;
+  background:linear-gradient(145deg,rgba(3,18,45,.94),rgba(5,37,76,.90)) !important;
+  box-shadow:0 0 0 1px rgba(42,135,226,.28),0 0 34px rgba(30,132,232,.38),0 24px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(202,235,255,.14) !important;
+}
+.thoune-welcome .welcome-mark{
+  border-color:#65c5ff !important;
+  background:#061a36 !important;
+  box-shadow:0 0 0 5px rgba(61,157,239,.15),0 0 34px rgba(58,168,255,.55) !important;
+}
+.thoune-welcome #welcome-skip{
+  border-color:rgba(129,207,255,.9) !important;
+  background:linear-gradient(110deg,#073c78,#086fba 55%,#104f99) !important;
+  box-shadow:0 8px 28px rgba(0,91,178,.42),0 0 22px rgba(82,184,255,.18),inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+.thoune-welcome .welcome-stars span{
+  color:#e5f5ff !important;
+  filter:drop-shadow(0 0 7px rgba(120,201,255,.98)) !important;
+}
+.thoune-welcome .welcome-stars span:nth-child(3n){
+  color:#8bd2ff !important;
+}
+.thoune-welcome .welcome-stars span:nth-child(4n){
+  color:#ffffff !important;
+}
+
+/* Barra mobile: carrinho à esquerda, logo recortada ao centro, menu à direita. */
+@media(max-width:760px){
+  .site-header{
+    display:grid !important;
+    grid-template-columns:minmax(44px,1fr) auto minmax(44px,1fr) !important;
+    align-items:center !important;
+    gap:0 !important;
+    padding:8px 14px !important;
+    min-height:76px !important;
+  }
+  .site-header .desktop-nav{display:none !important}
+  .site-header .header-actions{display:contents !important}
+  .site-header .brand{
+    grid-column:2 !important;
+    grid-row:1 !important;
+    justify-self:center !important;
+    align-self:center !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    width:auto !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding:0 !important;
+  }
+  .site-header .brand-mark{
+    display:block !important;
+    width:clamp(118px,34vw,154px) !important;
+    height:58px !important;
+    padding:0 !important;
+    margin:0 !important;
+    overflow:visible !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+  }
+  .site-header .brand-mark img{
+    display:block !important;
+    width:100% !important;
+    height:100% !important;
+    object-fit:contain !important;
+    object-position:center !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    filter:drop-shadow(0 2px 7px rgba(0,0,0,.35));
+  }
+  .site-header .brand-text{display:none !important}
+  .site-header .cart-button{
+    grid-column:1 !important;
+    grid-row:1 !important;
+    justify-self:start !important;
+    align-self:center !important;
+    margin:0 !important;
+  }
+  .site-header .menu-button{
+    grid-column:3 !important;
+    grid-row:1 !important;
+    justify-self:end !important;
+    align-self:center !important;
+    margin:0 !important;
+  }
+}
