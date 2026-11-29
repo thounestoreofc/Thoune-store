@@ -3826,48 +3826,50 @@ function updateServiceUI(){
 
 
 async function toggleService(){
+  const newStatus = !serviceOnline;
+  const updatedAt = new Date().toISOString();
 
-  const newStatus =
-    !serviceOnline;
+  // A área administrativa usa store_settings, mas a loja pública lê
+  // public_store_settings. Atualizamos as duas fontes para manter o status sincronizado.
+  const { error: adminError } = await supabaseClient
+    .from("store_settings")
+    .update({ online: newStatus, updated_at: updatedAt })
+    .eq("id", 1);
 
-
-  const {
-    error
-  } =
-    await supabaseClient
-      .from("store_settings")
-      .update({
-
-        online:
-          newStatus,
-
-        updated_at:
-          new Date().toISOString()
-
-      })
-      .eq(
-        "id",
-        1
-      );
-
-
-  if(error){
-
-    alert(
-      "Não foi possível alterar o atendimento:\n" +
-      error.message
-    );
-
+  if (adminError) {
+    alert("Não foi possível alterar o atendimento:\n" + adminError.message);
     return;
   }
 
+  const { data: publicRow, error: publicReadError } = await supabaseClient
+    .from("public_store_settings")
+    .select("id")
+    .maybeSingle();
 
-  serviceOnline =
-    newStatus;
+  if (publicReadError || !publicRow?.id) {
+    // Reverte a alteração administrativa para não deixar os dois status divergentes.
+    await supabaseClient.from("store_settings")
+      .update({ online: serviceOnline, updated_at: new Date().toISOString() })
+      .eq("id", 1);
+    alert("O status administrativo não foi sincronizado com a loja pública.\n" + (publicReadError?.message || "Não foi encontrada a configuração pública da loja."));
+    return;
+  }
 
+  const { error: publicUpdateError } = await supabaseClient
+    .from("public_store_settings")
+    .update({ online: newStatus, updated_at: updatedAt })
+    .eq("id", publicRow.id);
 
+  if (publicUpdateError) {
+    await supabaseClient.from("store_settings")
+      .update({ online: serviceOnline, updated_at: new Date().toISOString() })
+      .eq("id", 1);
+    alert("Não foi possível publicar o novo status para os clientes:\n" + publicUpdateError.message);
+    return;
+  }
+
+  serviceOnline = newStatus;
   updateServiceUI();
-
 }
 
 
@@ -4616,6 +4618,71 @@ checkAdminAccess().catch((err) => {
 });
 
 </script>
+
+
+<style id="gumbo-admin-ocean-v11">
+/* Identidade azul-oceano em todo o painel administrativo. */
+.admin-page{
+  background:radial-gradient(ellipse at 50% 0%,rgba(13,91,171,.20),transparent 46%),linear-gradient(180deg,#020817 0%,#04132b 52%,#020b1b 100%)!important;
+  color:#edf7ff!important;
+}
+.admin-page .admin,.admin-page main,.admin-page .admin-content,.admin-page .admin-main{
+  color:#edf7ff!important;
+}
+.admin-page .admin-card,.admin-page .product-form,.admin-page .settings-box,
+.admin-page .review-card,.admin-page .order-card,.admin-page .payment-card,
+.admin-page .admin-option,.admin-page .settings-status,.admin-page .admin-section-card,
+.admin-page .product-admin-item,.admin-page .order-items,.admin-page .private-info,
+.admin-page .admin-list-item,.admin-page .products-list>*{
+  background:linear-gradient(150deg,#0a2450 0%,#061a38 56%,#031027 100%)!important;
+  color:#edf7ff!important;
+  border-color:rgba(62,157,255,.34)!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.25),0 0 18px rgba(20,112,255,.07)!important;
+}
+.admin-page .admin-option:hover,.admin-page .product-admin-item:hover{
+  background:linear-gradient(145deg,#10366c,#061a38)!important;
+  border-color:rgba(81,174,255,.7)!important;
+}
+.admin-page h1,.admin-page h2,.admin-page h3,.admin-page h4,
+.admin-page strong,.admin-page .section-header h2,.admin-page .admin-header p,
+.admin-page .form-field label,.admin-page .admin-option strong,
+.admin-page .settings-status strong{color:#eff7ff!important;}
+.admin-page p,.admin-page small,.admin-page .setting-description,
+.admin-page .admin-option p,.admin-page .order-item,.admin-page .review-author{
+  color:#a9c5e5!important;
+}
+.admin-page input,.admin-page select,.admin-page textarea,
+.admin-page .form-field input,.admin-page .form-field select,.admin-page .form-field textarea,
+.admin-page .admin-search-input{
+  background:#020d20!important;color:#f1f8ff!important;
+  border:1px solid rgba(67,161,255,.48)!important;
+  box-shadow:inset 0 1px 8px rgba(0,0,0,.18)!important;
+}
+.admin-page input::placeholder,.admin-page textarea::placeholder{color:#7898b8!important;}
+.admin-page button.primary-button,.admin-page .primary-button,
+.admin-page .small-button,.admin-page .back-admin,
+.admin-page .secondary-button,.admin-page .logout-admin{
+  background:linear-gradient(135deg,#0754ad,#087fd8)!important;
+  color:#fff!important;border:1px solid rgba(105,185,255,.62)!important;
+  box-shadow:0 0 18px rgba(17,132,255,.20)!important;
+}
+.admin-page .small-button:hover,.admin-page .back-admin:hover,
+.admin-page .secondary-button:hover{background:linear-gradient(135deg,#0967c9,#1595ed)!important;}
+.admin-page .admin-status{background:rgba(22,141,255,.13)!important;color:#9bd1ff!important;border:1px solid rgba(62,157,255,.34)!important;}
+.admin-page .back-admin{color:#c8e5ff!important;}
+.admin-page table{border-color:rgba(62,157,255,.30)!important;}
+.admin-page th{background:#0a2852!important;color:#b9dcff!important;}
+.admin-page td{background:#041735!important;color:#e1efff!important;border-color:rgba(62,157,255,.16)!important;}
+.admin-page .event-choice-btn,.admin-page .rarity-choice-btn{
+  background:#061a38!important;color:#dcecff!important;border-color:rgba(62,157,255,.42)!important;
+}
+.admin-page .event-choice-btn.is-selected,.admin-page .rarity-choice-btn.is-selected{
+  background:linear-gradient(135deg,#0754ad,#087fd8)!important;color:#fff!important;
+  border-color:#83c7ff!important;box-shadow:0 0 16px rgba(22,141,255,.25)!important;
+}
+.admin-page .private-info{background:linear-gradient(145deg,rgba(10,40,82,.9),rgba(3,16,39,.95))!important;}
+.admin-page .danger-button{background:linear-gradient(180deg,#6b2730,#4d1820)!important;color:#fff!important;border-color:rgba(255,120,130,.35)!important;}
+</style>
 
 </body>
       </html>

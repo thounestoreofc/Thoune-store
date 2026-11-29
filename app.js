@@ -1058,7 +1058,7 @@ function ensureGuestReviewModal() {
       </div>
       <div class="checkout-content guest-review-content">
         <div class="guest-review-hero">
-          <img class="guest-review-snoopy" src="snoopy-avaliacao.jpg?v=1129" alt="Foto do Snoopy entre flores rosas" loading="lazy">
+          <img class="guest-review-snoopy" src="gumbo-perfil.webp" alt="Gumbo Store" loading="lazy">
           <p class="eyebrow">ENTREGA CONCLUÍDA</p>
           <h3>Gostou da sua experiência? <span aria-hidden="true">🤍</span></h3>
           <p>Sua opinião é muito importante para nós. Cada pedido ajuda esse pequeno negócio a crescer e realizar sonhos. Obrigado por fazer parte dessa história! 🤍</p>
@@ -1309,6 +1309,7 @@ async function initialize() {
   setupEvents();
   syncCartUI();
   await loadStoreSettings();
+  window.setInterval(loadStoreSettings, 20000);
   await loadProducts();
   restoreGuestOrderStatus();
   renderFavoritesPanel();
@@ -1375,6 +1376,11 @@ async function loadGumboAds() {
       // O vídeo é uma peça publicitária passiva: sem controles do visitante.
       video.controls = false;
       video.removeAttribute("controls");
+      video.removeAttribute("controls");
+      video.setAttribute("controlslist", "nofullscreen nodownload noplaybackrate noremoteplayback");
+      video.setAttribute("disablepictureinpicture", "");
+      video.setAttribute("disableremoteplayback", "");
+      video.setAttribute("webkit-playsinline", "");
       video.playsInline = true;
       // O anúncio não oferece controles ao visitante, mas o áudio permanece habilitado.
       // Alguns navegadores bloqueiam autoplay com som; nesse caso iniciamos silencioso
@@ -1385,7 +1391,8 @@ async function loadGumboAds() {
       video.controls = false;
       video.removeAttribute("controls");
       video.setAttribute("disablepictureinpicture", "");
-      video.setAttribute("controlslist", "nodownload noplaybackrate noremoteplayback");
+      video.setAttribute("disableremoteplayback", "");
+      video.setAttribute("controlslist", "nofullscreen nodownload noplaybackrate noremoteplayback");
       video.setAttribute("aria-label", ad.title || "Anúncio da Gumbo Store");
       empty.hidden = true;
       video.hidden = false;

@@ -7215,7 +7215,7 @@ body.theme-banner-glow .hero-content{z-index:2}
 .thoune-welcome{
   position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;
   padding:24px;
-  background:linear-gradient(180deg,rgba(13,5,18,.36),rgba(19,7,18,.62)),url('./thoune-halloween-welcome.png') center 48%/cover no-repeat,#160b18;
+  background:linear-gradient(180deg,rgba(13,5,18,.36),rgba(19,7,18,.62)),url('./gumbo-fundo-estrelado-v5.webp') center 48%/cover no-repeat,#160b18;
   color:#eef9ff;opacity:1;visibility:visible;transition:opacity .6s ease,visibility .6s ease;
 }
 .thoune-welcome::marker{content:none}
@@ -7335,7 +7335,7 @@ body.theme-banner-glow .hero-content{z-index:2}
   place-items:center !important;
   overflow:hidden !important;
   background-color:#031a2d !important;
-  background-image:linear-gradient(180deg,rgba(1,14,29,.42),rgba(2,35,61,.52)),url('./snoopy-welcome.jpg') !important;
+  background-image:linear-gradient(180deg,rgba(1,14,29,.42),rgba(2,35,61,.52)),url('./gumbo-fundo-estrelado-v5.webp') !important;
   background-position:center,center 48% !important;
   background-size:cover,cover !important;
   isolation:isolate !important;
@@ -7448,7 +7448,7 @@ body:has(#thoune-welcome:not(.welcome-exit)) {
   touch-action:pan-x pan-y !important;
   pointer-events:auto !important;
   background-color:#03182d !important;
-  background-image:linear-gradient(180deg,rgba(1,12,27,.90),rgba(1,27,48,.91)),url('./snoopy-welcome.jpg') !important;
+  background-image:linear-gradient(180deg,rgba(1,12,27,.90),rgba(1,27,48,.91)),url('./gumbo-fundo-estrelado-v5.webp') !important;
   background-position:center,center 48% !important;
   background-size:cover,cover !important;
 }
@@ -8085,14 +8085,14 @@ body:has(#thoune-welcome:not(.welcome-exit)) {
 
 
 /* THOUNE v1105 — imagem de fundo mais visível na abertura */
-.thoune-welcome { background-image: linear-gradient(180deg,rgba(1,14,29,.42),rgba(2,35,61,.52)),url('./snoopy-welcome.jpg') !important; }
+.thoune-welcome { background-image: linear-gradient(180deg,rgba(1,14,29,.42),rgba(2,35,61,.52)),url('./gumbo-fundo-estrelado-v5.webp') !important; }
 .welcome-content { background:linear-gradient(145deg,rgba(2,28,49,.60),rgba(3,49,76,.48)); }
 
 
 /* THOUNE v1106 — fundo da abertura realmente visível: reduzimos bastante as camadas escuras */
 #thoune-welcome.thoune-welcome {
   background-color:#17415b !important;
-  background-image:linear-gradient(180deg,rgba(1,14,29,.12),rgba(2,35,61,.20)),url('./snoopy-welcome.jpg') !important;
+  background-image:linear-gradient(180deg,rgba(1,14,29,.12),rgba(2,35,61,.20)),url('./gumbo-fundo-estrelado-v5.webp') !important;
   background-position:center,center 48% !important;
   background-size:cover,cover !important;
 }
@@ -9222,7 +9222,7 @@ body.theme-light .guest-review-form textarea::placeholder{color:#7896c0}
 #thoune-welcome.thoune-welcome,
 .thoune-welcome {
   background-color: #100b19 !important;
-  background-image: linear-gradient(180deg, rgba(8, 5, 15, .20), rgba(8, 5, 15, .34)), url('./thoune-halloween-welcome.png') !important;
+  background-image: linear-gradient(180deg, rgba(8, 5, 15, .20), rgba(8, 5, 15, .34)), url('./gumbo-fundo-estrelado-v5.webp') !important;
   background-position: center center !important;
   background-size: cover !important;
   background-repeat: no-repeat !important;
@@ -10414,3 +10414,42 @@ body :is(.badge,.tag,.status-badge,.category-chip,.filter-chip){background-color
   .reviews-section>.section-heading{padding:19px 17px!important;border-radius:19px!important;}
   .review-placeholder{min-height:170px!important;padding:24px 18px!important;}
 }
+
+
+/* GUMBO V11 — corrige os estilos legados de ordenação que ainda venciam a paleta navy. */
+#sort-control.sort-box{
+  background:linear-gradient(145deg,#081d3d 0%,#031027 100%)!important;
+  border:1px solid rgba(62,157,255,.50)!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.24),0 0 18px rgba(18,117,255,.10)!important;
+  color:#edf7ff!important;
+}
+#sort-control .sort-icon{
+  background:linear-gradient(145deg,#0a2852,#041735)!important;
+  border:1px solid rgba(62,157,255,.32)!important;
+  color:#dcecff!important;
+}
+#sort-control .sort-eyebrow{color:#91bde9!important;}
+#sort-control .sort-arrow{color:#69baff!important;}
+#sort-control .sort-options{
+  background:linear-gradient(145deg,#081d3d,#031027)!important;
+  border-color:rgba(62,157,255,.46)!important;
+}
+#sort-control .sort-option>span:first-child{background:rgba(22,117,220,.16)!important;color:#8bcaff!important;}
+#sort-control .sort-option.active{background:rgba(22,117,255,.16)!important;border-color:rgba(74,169,255,.48)!important;}
+#sort-control .sort-option small{color:#9bb9dc!important;}
+
+/* Área de toque transparente: impede abrir ações nativas do vídeo ao tocar no anúncio. */
+.gumbo-ad-screen{position:relative!important;isolation:isolate!important;}
+.gumbo-ad-screen video:not([hidden]){z-index:1!important;pointer-events:none!important;}
+.gumbo-ad-input-shield{
+  position:absolute!important;inset:0!important;z-index:4!important;
+  display:block!important;background:transparent!important;
+  pointer-events:auto!important;touch-action:pan-y!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+.gumbo-ad-screen video::-webkit-media-controls,
+.gumbo-ad-screen video::-webkit-media-controls-enclosure,
+.gumbo-ad-screen video::-webkit-media-controls-panel,
+.gumbo-ad-screen video::-webkit-media-controls-overlay-play-button,
+.gumbo-ad-screen video::-webkit-media-controls-fullscreen-button,
+.gumbo-ad-screen video::-webkit-media-controls-picture-in-picture-button{display:none!important;-webkit-appearance:none!important;}

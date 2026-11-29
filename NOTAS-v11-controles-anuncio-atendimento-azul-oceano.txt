@@ -1,0 +1,8 @@
+GUMBO STORE V11 — CONTROLES DO ANÚNCIO, ATENDIMENTO E PAINEL OCEANO
+
+- Adicionado bloqueio de toque sobre a área do vídeo e reforçadas as restrições nativas de fullscreen/Picture-in-Picture/remote playback; o áudio e a reprodução automática/sequencial permanecem.
+- Corrigida a sincronização do status: o painel atualiza store_settings e public_store_settings, que é a fonte lida pela loja. Em caso de falha na sincronização, a alteração administrativa é revertida e um erro é informado.
+- A loja atualiza o status público periodicamente para refletir alterações feitas no painel sem depender de recarregamento.
+- Ordenação e menu de ordenação receberam seletores de maior especificidade para substituir os estilos legados esverdeados.
+- Painel administrativo recebeu uma camada final de estilos azul-oceano em fundos, cartões, campos, tabelas, botões e seletores.
+- Nenhuma alteração no checkout, PIX, pedidos, catálogo ou estrutura SQL.
