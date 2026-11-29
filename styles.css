@@ -10223,3 +10223,194 @@ body :is(.drawer-header,.drawer-footer,.drawer-panel,.cart-empty,.cart-item,.car
 body :is(.drawer-header,.drawer-footer,.modal-header,.modal-footer,.admin-header){border-color:rgba(62,157,255,.42)!important;}
 body :is(.cart-empty,.empty-state,.empty-message){color:#c4ddf8!important;}
 body :is(.badge,.tag,.status-badge,.category-chip,.filter-chip){background-color:#0a2a53!important;border-color:rgba(74,169,255,.58)!important;color:#d9efff!important;}
+
+
+/* GUMBO V10 — acabamento navy do catálogo, filtros, pesquisa e avaliações. */
+:root{
+  --gumbo-navy-deep:#020817;
+  --gumbo-navy:#04132b;
+  --gumbo-navy-panel:#081d3d;
+  --gumbo-blue:#168dff;
+  --gumbo-blue-bright:#39a8ff;
+  --gumbo-blue-border:rgba(62,157,255,.52);
+}
+
+/* Pesquisa: fundo inteiro uniforme, inclusive o espaço atrás do texto. */
+.catalog-tools .search-box{
+  background:#020d20!important;
+  border:1px solid rgba(67,161,255,.58)!important;
+  box-shadow:inset 0 0 18px rgba(0,0,0,.24),0 0 18px rgba(18,117,255,.10)!important;
+  color:#edf7ff!important;
+}
+.catalog-tools .search-box input,
+.catalog-tools .search-box input:focus{
+  background:#020d20!important;
+  color:#f1f8ff!important;
+  box-shadow:none!important;
+}
+.catalog-tools .search-box input::placeholder{color:#7898b8!important;}
+.catalog-tools .search-box>span{background:transparent!important;color:#55b5ff!important;}
+
+/* O quadrado do ícone de ordenar usa o mesmo navy do controle, sem bloco esverdeado. */
+.sort-box{
+  background:linear-gradient(145deg,#081d3d,#031027)!important;
+  border:1px solid rgba(62,157,255,.48)!important;
+  color:#edf7ff!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.24),0 0 18px rgba(18,117,255,.08)!important;
+}
+.sort-icon{
+  background:#081d3d!important;
+  border:1px solid rgba(62,157,255,.28)!important;
+  color:#dcecff!important;
+  box-shadow:none!important;
+}
+.sort-eyebrow,.sort-main,.sort-trigger,.sort-arrow{color:#eaf4ff!important;}
+.sort-trigger{background:transparent!important;}
+
+/* Filtros de raridade: navy escuro e brilho azul que não fica cortado. */
+.catalog-section{overflow:visible!important;background:transparent!important;}
+.category-row{
+  position:relative!important;
+  z-index:3!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  padding:12px 5px 20px!important;
+  margin:0 -5px 2px!important;
+  scrollbar-width:none;
+}
+.category-row::-webkit-scrollbar{display:none!important;}
+.category{
+  position:relative!important;
+  isolation:isolate;
+  background:linear-gradient(145deg,#081d3d,#031027)!important;
+  border:1px solid rgba(62,157,255,.42)!important;
+  color:#b9d4f2!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.22)!important;
+  filter:none!important;
+  transform:translateZ(0);
+}
+.category::after{
+  content:"";
+  position:absolute;
+  inset:-5px;
+  z-index:-1;
+  border-radius:inherit;
+  opacity:0;
+  pointer-events:none;
+  box-shadow:0 0 13px rgba(22,141,255,.28),0 0 25px rgba(22,141,255,.18);
+  transition:opacity .2s ease;
+}
+.category:hover::after,.category.active::after{opacity:1;}
+.category:hover{
+  background:linear-gradient(145deg,#0a2852,#041735)!important;
+  border-color:rgba(75,171,255,.8)!important;
+  color:#f2f8ff!important;
+}
+.category.active{
+  background:linear-gradient(135deg,#0754ad,#087fd8)!important;
+  border-color:rgba(112,193,255,.9)!important;
+  color:#fff!important;
+  box-shadow:0 0 0 1px rgba(58,157,255,.18),0 0 18px rgba(17,132,255,.32),0 7px 22px rgba(0,0,0,.24)!important;
+}
+
+/* Cards do catálogo: removidos os fundos petróleo/esverdeados. */
+.product-card,.catalog-section .product-card{
+  background:linear-gradient(180deg,#0a2043 0%,#041129 100%)!important;
+  border:1px solid rgba(67,161,255,.48)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.28),0 0 16px rgba(20,112,255,.08)!important;
+}
+.product-card:hover{
+  border-color:rgba(78,174,255,.78)!important;
+  box-shadow:0 22px 48px rgba(0,0,0,.36),0 0 28px rgba(22,141,255,.20)!important;
+}
+.product-image{
+  background:radial-gradient(circle at 50% 28%,rgba(22,141,255,.18),transparent 48%),linear-gradient(145deg,#0a2852,#031027)!important;
+}
+.product-info{background:linear-gradient(180deg,#061832,#041129)!important;}
+.product-info p,.stock{color:#9bb8d9!important;}
+.rarity{
+  background:rgba(15,91,166,.22)!important;
+  border-color:rgba(65,158,255,.42)!important;
+  color:#9ed0ff!important;
+}
+.price{color:#69c3ff!important;}
+.add-button{box-shadow:0 0 18px rgba(17,132,255,.25)!important;}
+
+/* Avaliações: transição contínua com o fundo do catálogo e conteúdo dentro de um painel. */
+.catalog-section{
+  background:linear-gradient(180deg,rgba(4,19,43,0) 0%,rgba(4,19,43,.42) 100%)!important;
+}
+.reviews-section{
+  position:relative!important;
+  isolation:isolate;
+  background:linear-gradient(180deg,#04132b 0%,#061936 48%,#04132b 100%)!important;
+  border-top:1px solid rgba(62,157,255,.18)!important;
+  padding-top:clamp(34px,5vw,58px)!important;
+  padding-bottom:clamp(42px,6vw,68px)!important;
+}
+.reviews-section::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(22,110,210,.13),transparent 62%);
+}
+.reviews-section>.section-heading{
+  width:min(100%,var(--content-max,1120px))!important;
+  margin:0 auto 18px!important;
+  padding:22px 24px!important;
+  border:1px solid rgba(62,157,255,.38)!important;
+  border-radius:22px!important;
+  background:linear-gradient(145deg,rgba(8,29,61,.96),rgba(3,16,39,.96))!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.22),0 0 24px rgba(22,117,255,.08)!important;
+}
+.reviews-section .eyebrow{color:#70baff!important;letter-spacing:.19em!important;}
+.reviews-section .section-heading h2{color:#f1f7ff!important;}
+.reviews-section .section-heading p:not(.eyebrow){color:#b9cde7!important;}
+#public-review-count.live-count-card{
+  background:linear-gradient(145deg,#0a2852,#041735)!important;
+  border:1px solid rgba(62,157,255,.48)!important;
+  color:#f1f7ff!important;
+  box-shadow:0 10px 26px rgba(0,0,0,.22),0 0 20px rgba(22,117,255,.12)!important;
+}
+#public-review-count.live-count-card>span:first-child{filter:none!important;}
+#public-review-count.live-count-card small{color:#b9cde7!important;opacity:1!important;}
+.reviews-carousel-note{color:#a9c2e2!important;}
+.reviews-grid .review-card,.review-card{
+  background:linear-gradient(145deg,#0a2043,#041129)!important;
+  border:1px solid rgba(67,161,255,.42)!important;
+  color:#edf7ff!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.24),0 0 18px rgba(20,112,255,.08)!important;
+}
+.review-placeholder{
+  min-height:190px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:12px!important;
+  padding:30px 24px!important;
+  border:1px solid rgba(67,161,255,.48)!important;
+  border-radius:24px!important;
+  background:linear-gradient(145deg,#0a2043,#041129)!important;
+  color:#edf7ff!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.26),0 0 24px rgba(20,112,255,.10)!important;
+}
+.review-placeholder-icon{
+  background:linear-gradient(145deg,#0b2b56,#061832)!important;
+  border:1px solid rgba(67,161,255,.42)!important;
+  color:#8bcaff!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.2),0 0 18px rgba(22,117,255,.12)!important;
+}
+.review-placeholder p{
+  max-width:520px!important;
+  margin:0!important;
+  color:#b9cde7!important;
+  text-align:center!important;
+  line-height:1.55!important;
+}
+@media(max-width:620px){
+  .reviews-section>.section-heading{padding:19px 17px!important;border-radius:19px!important;}
+  .review-placeholder{min-height:170px!important;padding:24px 18px!important;}
+}

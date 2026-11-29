@@ -1376,18 +1376,31 @@ async function loadGumboAds() {
       video.controls = false;
       video.removeAttribute("controls");
       video.playsInline = true;
-      video.muted = true;
-      video.defaultMuted = true;
+      // O anúncio não oferece controles ao visitante, mas o áudio permanece habilitado.
+      // Alguns navegadores bloqueiam autoplay com som; nesse caso iniciamos silencioso
+      // e liberamos o áudio na primeira interação normal do visitante com a página.
       video.autoplay = true;
       video.loop = ads.length === 1;
       video.preload = "auto";
+      video.controls = false;
+      video.removeAttribute("controls");
       video.setAttribute("disablepictureinpicture", "");
       video.setAttribute("controlslist", "nodownload noplaybackrate noremoteplayback");
       video.setAttribute("aria-label", ad.title || "Anúncio da Gumbo Store");
       empty.hidden = true;
       video.hidden = false;
       screen.classList.add("has-ad-video");
-      if (autoplay) video.play().catch(() => {});
+      if (autoplay) {
+        video.muted = false;
+        video.defaultMuted = false;
+        const startWithAudio = video.play();
+        if (startWithAudio && typeof startWithAudio.catch === "function") {
+          startWithAudio.catch(() => {
+            video.muted = true;
+            video.play().catch(() => {});
+          });
+        }
+      }
     };
 
     video.onerror = () => {
@@ -1395,6 +1408,22 @@ async function loadGumboAds() {
       showEmpty("Não foi possível reproduzir este vídeo. Confira o formato do arquivo no painel.");
     };
     video.onended = () => { if (ads.length > 1) playAd(current + 1, true); };
+
+    // Desbloqueia o áudio sem exibir botões ou controles no player.
+    // O gesto é do próprio visitante na página (toque/clique/tecla), não um controle do anúncio.
+    if (video.dataset.audioUnlockBound !== "true") {
+      video.dataset.audioUnlockBound = "true";
+      const unlockAdAudio = () => {
+        if (video.hidden || !video.currentSrc && !video.src) return;
+        video.muted = false;
+        video.defaultMuted = false;
+        const resume = video.play();
+        if (resume && typeof resume.catch === "function") resume.catch(() => {});
+      };
+      ["pointerdown", "touchstart", "keydown"].forEach(eventName => {
+        document.addEventListener(eventName, unlockAdAudio, { passive: true });
+      });
+    }
     playAd(0, true);
   } catch (error) {
     console.warn("Não foi possível carregar os anúncios da Gumbo Store:", error);
