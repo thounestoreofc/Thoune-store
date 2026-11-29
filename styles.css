@@ -10139,3 +10139,87 @@ button.primary-button{
  .gumbo-ad-tv{padding:9px!important;border-radius:18px!important;}
  .gumbo-ad-screen{min-height:130px!important;}
 }
+
+/* GUMBO V9 — anúncio em formato banner, vídeo passivo e navy uniforme. */
+:root{
+  --gumbo-navy:#020817;
+  --gumbo-panel:#06142d;
+  --gumbo-panel-2:#081b3a;
+  --gumbo-blue:#168dff;
+  --gumbo-cyan:#54d8ff;
+  --gumbo-line:rgba(58,166,255,.58);
+}
+/* Banner de anúncios: grande, horizontal e com destaque de campanha. */
+.gumbo-ads-section{width:min(calc(100% - 28px),1120px)!important;margin:24px auto 48px!important;gap:13px!important;}
+.gumbo-ad-banner{
+  width:100%!important;position:relative!important;overflow:hidden!important;
+  padding:12px!important;border-radius:25px!important;
+  background:linear-gradient(125deg,#0a2854 0%,#061735 46%,#020a1c 100%)!important;
+  border:1px solid rgba(78,177,255,.82)!important;
+  box-shadow:0 0 0 1px rgba(34,132,255,.2),0 0 38px rgba(18,117,255,.27),0 24px 65px rgba(0,0,0,.48),inset 0 0 28px rgba(33,125,255,.08)!important;
+}
+.gumbo-ad-banner:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,rgba(41,143,255,.13),transparent 35%,rgba(56,161,255,.08));}
+.gumbo-ad-banner-label{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:7px 10px 12px;color:#b9dcff;font-size:11px;font-weight:900;letter-spacing:.19em;text-transform:uppercase;}
+.gumbo-ad-screen{
+  position:relative!important;z-index:1;width:100%!important;aspect-ratio:16/7!important;min-height:220px!important;
+  overflow:hidden!important;border-radius:17px!important;background:#010612!important;
+  border:1px solid rgba(91,184,255,.65)!important;
+  box-shadow:0 0 25px rgba(16,125,255,.2),inset 0 0 22px rgba(0,0,0,.55)!important;
+}
+.gumbo-ad-screen video:not([hidden]){position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;background:#010612!important;pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;}
+.gumbo-ad-screen video[hidden]{display:none!important;}
+.gumbo-ad-empty:not([hidden]){position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:9px!important;padding:24px!important;text-align:center!important;background:radial-gradient(ellipse at center,rgba(19,71,132,.55),rgba(2,9,24,.98) 72%)!important;}
+.gumbo-ad-empty strong{font-size:clamp(20px,3vw,30px)!important;letter-spacing:.01em!important;}
+.gumbo-ad-empty small{font-size:clamp(12px,1.5vw,15px)!important;color:#a8c8ec!important;}
+.gumbo-ads-caption{display:none!important;}
+@media(max-width:620px){
+ .gumbo-ads-section{width:calc(100% - 22px)!important;margin:19px auto 34px!important;}
+ .gumbo-ad-banner{padding:8px!important;border-radius:19px!important;}
+ .gumbo-ad-banner-label{font-size:9px!important;padding:5px 7px 9px!important;}
+ .gumbo-ad-screen{aspect-ratio:16/9!important;min-height:180px!important;border-radius:13px!important;}
+}
+/* Padroniza o azul-marinho em drawers, modais, campos, listas, filtros e áreas administrativas. */
+#cart-drawer.cart-drawer > .drawer-panel,
+.drawer-panel,.cart-panel,.cart-drawer,.modal-content,.modal-card,.modal-dialog,
+.product-modal,.review-modal,.faq-list details,.support-card,.terms-card,
+.catalog-section,.reviews-section,.support-section,.faq-section,
+.catalog-toolbar,.catalog-tools,.sort-control,.filter-panel,.filter-chip,
+.search-box,.search-container,.product-card,.review-card,.admin-card,
+.admin-section-card,.admin-panel,.admin-content,.admin-sidebar,.admin-ad-item{
+  background-color:#04132b!important;
+  border-color:rgba(62,157,255,.52)!important;
+  color:#edf7ff!important;
+}
+#cart-drawer.cart-drawer > .drawer-panel{
+  background:linear-gradient(155deg,#0a2450 0%,#04132b 52%,#020a1b 100%)!important;
+  box-shadow:0 0 0 1px rgba(43,139,255,.16),0 0 30px rgba(18,117,255,.2)!important;
+}
+#cart-drawer.cart-drawer .drawer-footer{background:linear-gradient(180deg,rgba(4,19,43,.96),#020a1b 35%)!important;}
+#cart-drawer.cart-drawer .cart-item,
+.cart-item,.order-card,.review-card,.product-card,.faq-list details{
+  background:linear-gradient(145deg,#0a2043,#041129)!important;
+  border:1px solid rgba(67,161,255,.48)!important;
+  box-shadow:0 0 17px rgba(20,112,255,.09)!important;
+}
+input,select,textarea,.search-box input,.form-control{
+  background:#020d20!important;border-color:rgba(67,161,255,.5)!important;color:#f1f8ff!important;
+}
+button,.primary-button,.small-button,.catalog-tools button,.filter-chip,.sort-control{
+  border-color:rgba(91,181,255,.64)!important;
+}
+button.primary-button,.primary-button,.checkout-button,#checkout-button,#copy-order-button,
+.hero-link,.catalog-tools button,.small-button:not(.danger-button){
+  color:#fff!important;background:linear-gradient(135deg,#0754ad,#087fd8)!important;
+  box-shadow:0 0 18px rgba(17,132,255,.22)!important;
+}
+#cart-drawer #copy-order-button{color:#fff!important;}
+.site-footer,footer,.footer-content{background:linear-gradient(180deg,#04132b,#020817)!important;border-color:rgba(58,157,255,.35)!important;}
+
+/* Cobertura adicional: superfícies legadas que ainda usavam tons petróleo/esverdeados. */
+body :is(.drawer-header,.drawer-footer,.drawer-panel,.cart-empty,.cart-item,.cart-summary,.cart-total,.modal-overlay .modal,.modal-overlay .modal-content,.dropdown-menu,.mobile-nav,.catalog-section,.catalog-header,.catalog-filters,.catalog-toolbar,.sort-dropdown,.sort-menu,.filter-menu,.filter-option,.pagination,.review-form,.review-item,.reviews-container,.faq-item,.support-panel,.support-content,.admin-panel,.admin-main,.admin-sidebar,.admin-tab-content,.admin-form,.admin-list-item){
+ background:linear-gradient(145deg,#081d3d 0%,#031027 100%)!important;
+ border-color:rgba(62,157,255,.5)!important;color:#edf7ff!important;
+}
+body :is(.drawer-header,.drawer-footer,.modal-header,.modal-footer,.admin-header){border-color:rgba(62,157,255,.42)!important;}
+body :is(.cart-empty,.empty-state,.empty-message){color:#c4ddf8!important;}
+body :is(.badge,.tag,.status-badge,.category-chip,.filter-chip){background-color:#0a2a53!important;border-color:rgba(74,169,255,.58)!important;color:#d9efff!important;}

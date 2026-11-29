@@ -1,0 +1,11 @@
+GUMBO STORE — V9
+
+- Painel de anúncios redesenhado como banner grande, horizontal e destacado (não mais aparência de televisão).
+- Removidos os textos repetidos “Gumbo Store” no painel.
+- Vídeo público sem controles: não permite pausar, avançar, alterar volume ou interagir com o player.
+- Um anúncio ativo repete em loop infinito; com vários anúncios, eles passam em sequência e a lista reinicia.
+- Player silenciado por padrão para permitir autoplay em navegadores móveis.
+- Tema azul-marinho/azul vivo aplicado também a carrinho, drawers, modais, filtros, campos, cartões e superfícies administrativas.
+- Cache busting atualizado para gumbov9.
+
+O painel administrativo de upload de anúncios foi preservado. Nenhuma alteração intencional em pagamentos, PIX, pedidos ou estoque.

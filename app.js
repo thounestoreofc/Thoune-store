@@ -1372,11 +1372,17 @@ async function loadGumboAds() {
         video.src = nextUrl;
         video.load();
       }
-      video.controls = true;
+      // O vídeo é uma peça publicitária passiva: sem controles do visitante.
+      video.controls = false;
+      video.removeAttribute("controls");
       video.playsInline = true;
       video.muted = true;
+      video.defaultMuted = true;
       video.autoplay = true;
+      video.loop = ads.length === 1;
       video.preload = "auto";
+      video.setAttribute("disablepictureinpicture", "");
+      video.setAttribute("controlslist", "nodownload noplaybackrate noremoteplayback");
       video.setAttribute("aria-label", ad.title || "Anúncio da Gumbo Store");
       empty.hidden = true;
       video.hidden = false;
