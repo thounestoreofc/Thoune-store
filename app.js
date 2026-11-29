@@ -1324,39 +1324,74 @@ initialize().catch(error => console.error("Erro durante a inicialização da Tho
 async function loadGumboAds() {
   const video = document.querySelector("#gumbo-ad-video");
   const empty = document.querySelector("#gumbo-ad-empty");
-  if (!video || !empty) return;
+  const screen = document.querySelector("#gumbo-ad-screen");
+  if (!video || !empty || !screen) return;
+
+  const showEmpty = (message) => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.hidden = true;
+    empty.hidden = false;
+    const note = empty.querySelector("small");
+    if (note && message) note.textContent = message;
+  };
+
   try {
+    // Lê os registros ativos e usa file_path como recuperação caso public_url
+    // tenha sido salvo vazio por uma versão anterior do painel.
     const { data, error } = await supabaseClient
       .from("store_ads")
-      .select("id,title,public_url,sort_order")
+      .select("id,title,file_path,public_url,is_active,sort_order,created_at")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
     if (error) throw error;
-    const ads = Array.isArray(data) ? data.filter(ad => ad.public_url) : [];
+
+    const ads = (Array.isArray(data) ? data : []).map(ad => {
+      let url = String(ad.public_url || "").trim();
+      if (!url && ad.file_path) {
+        url = supabaseClient.storage.from("store-ads").getPublicUrl(ad.file_path).data?.publicUrl || "";
+      }
+      return { ...ad, resolved_url: url };
+    }).filter(ad => ad.resolved_url);
+
     if (!ads.length) {
-      video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true; empty.hidden = false;
+      showEmpty("Os próximos anúncios da Gumbo Store aparecerão aqui.");
       return;
     }
+
     let current = 0;
     const playAd = (index, autoplay = false) => {
       current = (index + ads.length) % ads.length;
-      const nextUrl = ads[current].public_url;
+      const ad = ads[current];
+      const nextUrl = ad.resolved_url;
       if (video.dataset.adUrl !== nextUrl) {
         video.dataset.adUrl = nextUrl;
+        video.pause();
         video.src = nextUrl;
         video.load();
       }
-      video.setAttribute("aria-label", ads[current].title || "Anúncio da Gumbo Store");
-      video.hidden = false; empty.hidden = true;
+      video.controls = true;
+      video.playsInline = true;
+      video.muted = true;
+      video.autoplay = true;
+      video.preload = "auto";
+      video.setAttribute("aria-label", ad.title || "Anúncio da Gumbo Store");
+      empty.hidden = true;
+      video.hidden = false;
+      screen.classList.add("has-ad-video");
       if (autoplay) video.play().catch(() => {});
     };
+
+    video.onerror = () => {
+      console.warn("Falha ao reproduzir o vídeo de anúncio:", video.currentSrc || video.src);
+      showEmpty("Não foi possível reproduzir este vídeo. Confira o formato do arquivo no painel.");
+    };
     video.onended = () => { if (ads.length > 1) playAd(current + 1, true); };
-    playAd(0, false);
+    playAd(0, true);
   } catch (error) {
     console.warn("Não foi possível carregar os anúncios da Gumbo Store:", error);
-    video.hidden = true; empty.hidden = false;
-    const note = empty.querySelector("small");
-    if (note) note.textContent = "Os anúncios estarão disponíveis após a configuração do armazenamento.";
+    showEmpty("Não foi possível carregar os anúncios agora. Tente novamente em instantes.");
   }
 }

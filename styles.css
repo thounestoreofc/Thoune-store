@@ -10028,3 +10028,114 @@ input,select,textarea,.search-box{background:rgba(2,12,28,.9)!important;border-c
 .admin-ad-actions .danger-button{background:#54212b!important;border-color:#a84d5b!important;}
 @media(max-width:620px){.gumbo-ads-section{width:calc(100% - 22px);margin:20px auto 34px}.gumbo-ad-tv{padding:8px;border-radius:18px}.gumbo-ad-tv-top{font-size:8px}.admin-ad-item{grid-template-columns:1fr}.admin-ad-preview{max-width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.gumbo-ad-empty>span{animation:none}}
+
+
+/* GUMBO STORE V8 — reforço final do cabeçalho, anúncios e tema navy. */
+:root{
+  color-scheme:dark;
+  --gumbo-navy:#020817;
+  --gumbo-panel:#061329;
+  --gumbo-blue:#168dff;
+  --gumbo-cyan:#54d8ff;
+  --gumbo-line:rgba(58,166,255,.52);
+}
+html,body{background-color:#020817!important;}
+body{
+  background:radial-gradient(ellipse at 50% -12%,#09234a 0%,#041329 36%,#010611 82%)!important;
+  color:#edf7ff!important;
+}
+.site-header.gumbo-header-v4{
+  display:grid!important;
+  grid-template-columns:1fr auto 1fr!important;
+  grid-template-rows:1fr!important;
+  align-items:center!important;
+  position:sticky!important;
+  top:0!important;
+  z-index:100!important;
+  background:rgba(2,8,23,.97)!important;
+  border-bottom:1px solid rgba(55,157,255,.48)!important;
+  box-shadow:0 5px 28px rgba(0,0,0,.42),0 0 20px rgba(22,141,255,.12)!important;
+}
+.site-header.gumbo-header-v4 > #menu-toggle{
+  grid-column:1!important;grid-row:1!important;justify-self:start!important;
+  order:0!important;place-self:center start!important;
+}
+.site-header.gumbo-header-v4 > .brand{
+  grid-column:2!important;grid-row:1!important;justify-self:center!important;
+  order:1!important;
+}
+.site-header.gumbo-header-v4 > #open-cart{
+  grid-column:3!important;grid-row:1!important;justify-self:end!important;
+  order:2!important;display:grid!important;place-items:center!important;
+  padding:0!important;overflow:visible!important;
+}
+.site-header.gumbo-header-v4 > #open-cart .cart-emoji{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;
+  margin:0!important;padding:0!important;font-size:14px!important;line-height:17px!important;
+  transform:none!important;overflow:hidden!important;
+}
+.site-header.gumbo-header-v4 > #open-cart .ui-icon-cart{display:none!important;}
+.site-header.gumbo-header-v4 > #menu-toggle,
+.site-header.gumbo-header-v4 > #open-cart{
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  border-radius:14px!important;background:linear-gradient(145deg,#0b2850,#041126)!important;
+  border:1px solid rgba(75,174,255,.68)!important;
+  box-shadow:0 0 16px rgba(22,141,255,.2),inset 0 0 12px rgba(40,137,255,.08)!important;
+}
+.gumbo-ads-section{
+  width:min(calc(100% - 28px),980px)!important;
+  margin:24px auto 42px!important;
+  display:grid!important;justify-items:stretch!important;gap:14px!important;
+}
+.gumbo-ads-status{justify-self:start!important;}
+.gumbo-ad-tv{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;min-width:0!important;padding:14px!important;
+  border-radius:24px!important;
+  background:linear-gradient(145deg,#081a37 0%,#030b1c 78%)!important;
+  border:1px solid rgba(63,164,255,.82)!important;
+  box-shadow:0 0 0 1px rgba(41,139,255,.2),0 0 34px rgba(18,117,255,.24),0 22px 55px rgba(0,0,0,.42)!important;
+}
+.gumbo-ad-tv-top,.gumbo-ad-tv-bottom{color:#a8d6ff!important;}
+.gumbo-ad-screen{
+  display:block!important;position:relative!important;width:100%!important;
+  aspect-ratio:16/9!important;min-height:150px!important;overflow:hidden!important;
+  border-radius:15px!important;background:#000!important;
+  border:1px solid rgba(86,181,255,.65)!important;
+  box-shadow:0 0 20px rgba(16,125,255,.16),inset 0 0 25px rgba(0,0,0,.75)!important;
+}
+.gumbo-ad-screen video:not([hidden]){
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  max-width:none!important;object-fit:contain!important;background:#000!important;
+}
+.gumbo-ad-screen video[hidden]{display:none!important;}
+.gumbo-ad-empty:not([hidden]){
+  display:flex!important;position:absolute!important;inset:0!important;
+  align-items:center!important;justify-content:center!important;flex-direction:column!important;
+  gap:9px!important;text-align:center!important;padding:20px!important;
+}
+.gumbo-ads-caption{color:#9abfe6!important;}
+/* Painéis e cartões com azul-marinho profundo e contorno azul luminoso. */
+.product-card,.catalog-section .product-card,.review-card,.reviews-grid .review-card,
+.faq-list details,.support-card,.terms-card,.cart-panel,.modal-card,
+.admin-card,.admin-section-card,.admin-ad-item{
+  background:linear-gradient(145deg,rgba(7,23,48,.98),rgba(2,10,25,.98))!important;
+  border-color:rgba(58,158,255,.48)!important;
+  box-shadow:0 0 0 1px rgba(31,123,255,.1),0 12px 32px rgba(0,0,0,.3),0 0 20px rgba(20,113,255,.1)!important;
+}
+.primary-button,.hero-link,.catalog-tools button,.small-button,
+button.primary-button{
+  color:#fff!important;
+  background:linear-gradient(135deg,#0751a0,#0878c9)!important;
+  border-color:rgba(105,193,255,.7)!important;
+  box-shadow:0 0 18px rgba(17,132,255,.22)!important;
+}
+@media(max-width:760px){
+ .site-header.gumbo-header-v4{grid-template-columns:1fr auto 1fr!important;}
+ .site-header.gumbo-header-v4 > #menu-toggle,.site-header.gumbo-header-v4 > #open-cart{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;}
+ .site-header.gumbo-header-v4 > #open-cart .cart-emoji{font-size:14px!important;width:17px!important;height:17px!important;line-height:17px!important;}
+ .gumbo-ad-tv{padding:9px!important;border-radius:18px!important;}
+ .gumbo-ad-screen{min-height:130px!important;}
+}
