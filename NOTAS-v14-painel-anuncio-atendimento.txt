@@ -1,0 +1,11 @@
+GUMBO STORE V14 — PAINEL DE ANÚNCIOS E ATENDIMENTO
+
+- Banner de anúncios ampliado e padronizado em proporção 16:9.
+- Vídeo público usa object-fit: contain para exibir o quadro inteiro, sem cortes.
+- Mantidos áudio, autoplay/sequência, ausência de controles e bloqueio das ações de toque no player.
+- Corrigido o atendimento no painel: atualiza somente store_settings, tabela de origem. A versão V13 tentava atualizar public_store_settings diretamente, gerando permission denied quando essa fonte é uma VIEW.
+- Adicionado SQL pequeno para conceder leitura da VIEW public_store_settings aos papéis anon e authenticated, necessário para a vitrine consultar o status.
+- Atualizados os identificadores de cache de styles.css e app.js.
+- Preservados catálogo, produtos, PIX, checkout, pedidos, avaliações, anúncios e arquivos existentes.
+
+IMPORTANTE: o ajuste de código foi validado localmente. O SQL precisa ser executado no Supabase; não foi possível testar a conexão com o projeto remoto nesta etapa.

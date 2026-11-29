@@ -10550,3 +10550,29 @@ body:has(.admin) textarea{
   color:#f1f8ff!important;
   border-color:rgba(67,161,255,.5)!important;
 }
+
+
+/* GUMBO V14 — painel publicitário ampliado e vídeo integral, sem recorte. */
+.gumbo-ad-banner{
+  width:100%!important;
+  max-width:1120px!important;
+}
+.gumbo-ad-screen{
+  width:100%!important;
+  aspect-ratio:16/9!important;
+  min-height:0!important;
+  max-height:72svh!important;
+  background:#010612!important;
+}
+.gumbo-ad-screen video:not([hidden]){
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  background:#010612!important;
+}
+@media(max-width:620px){
+  .gumbo-ads-section{width:calc(100% - 18px)!important;margin:18px auto 32px!important;}
+  .gumbo-ad-banner{padding:8px!important;border-radius:19px!important;}
+  .gumbo-ad-screen{aspect-ratio:16/9!important;min-height:205px!important;max-height:68svh!important;}
+}
