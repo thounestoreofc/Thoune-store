@@ -9,7 +9,7 @@
   >
 
   <meta name="theme-color" content="#061a36">
-  <meta name="thoune-version" content="gumbo-v3">
+  <meta name="thoune-version" content="gumbo-v4-logo-header">
 
   <title>Gumbo Store — Flee the Facility</title>
 
@@ -31,7 +31,7 @@
 
   <link
     rel="stylesheet"
-    href="./styles.css?v=gumbov3"
+    href="./styles.css?v=gumbov4"
   >
 
   <style id="thoune-checkout-polish-v1143">
@@ -148,114 +148,32 @@
        HEADER
   ====================================================== -->
 
-  <header
-    class="site-header"
-    id="top"
-  >
+  <header class="site-header gumbo-header-v4" id="top">
+    <!-- Menu à esquerda -->
+    <button type="button" class="menu-button" id="menu-toggle" aria-label="Abrir menu" aria-expanded="false">
+      <span class="ui-icon ui-icon-menu" aria-hidden="true"></span>
+    </button>
 
-    <a
-      class="brand"
-      href="#inicio"
-      aria-label="Gumbo Store - início"
-    >
-
+    <!-- Logo oficial recortada, centralizada -->
+    <a class="brand" href="#inicio" aria-label="Gumbo Store - início">
       <span class="brand-mark">
-        <img
-          src="gumbo-logo-transparente.webp"
-          alt="Logo da Gumbo Store"
-        >
+        <img src="gumbo-logo-oficial.webp" alt="Logo oficial Gumbo Store">
       </span>
-
     </a>
 
+    <!-- Carrinho à direita -->
+    <button type="button" class="icon-button cart-button" id="open-cart" aria-label="Abrir carrinho">
+      <span class="ui-icon ui-icon-cart" aria-hidden="true"></span>
+      <span class="cart-emoji" aria-hidden="true">🛒</span>
+      <span class="cart-count" id="cart-count" hidden aria-hidden="true">0</span>
+    </button>
 
-    <!-- NAVEGAÇÃO DESKTOP -->
-
-    <nav
-      class="desktop-nav"
-      aria-label="Navegação principal"
-    >
-
-      <a href="#catalogo">
-        Itens
-      </a>
-
-      <a href="#como-comprar">
-        Como comprar
-      </a>
-
-      <a href="#faq">
-        FAQ
-      </a>
-
+    <!-- Navegação mantida; abre pelo botão de menu em telas grandes e pequenas -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Menu principal">
+      <a href="#catalogo">Itens</a>
+      <a href="#como-comprar">Como comprar</a>
+      <a href="#faq">FAQ</a>
     </nav>
-
-
-    <!-- AÇÕES DO HEADER -->
-
-    <div class="header-actions">
-
-      <!-- Carrinho -->
-
-      <button
-        type="button"
-        class="icon-button cart-button"
-        id="open-cart"
-        aria-label="Abrir carrinho"
-      >
-
-        <span class="ui-icon ui-icon-cart" aria-hidden="true"></span>
-        <span class="cart-emoji" aria-hidden="true">🛒</span>
-
-        <span
-          class="cart-count"
-          id="cart-count"
-          hidden
-          aria-hidden="true"
-        >
-          0
-        </span>
-
-      </button>
-
-
-      <!-- Menu mobile -->
-
-      <button
-        type="button"
-        class="menu-button"
-        id="menu-toggle"
-        aria-label="Abrir menu"
-        aria-expanded="false"
-      >
-        <span class="ui-icon ui-icon-menu" aria-hidden="true"></span>
-      </button>
-
-    </div>
-
-
-    <!-- MENU MOBILE -->
-
-    <nav
-      class="mobile-nav"
-      id="mobile-nav"
-      aria-label="Menu mobile"
-    >
-
-      <a href="#catalogo">
-        Itens
-      </a>
-
-      <a href="#como-comprar">
-        Como comprar
-      </a>
-
-      <a href="#faq">
-        FAQ
-      </a>
-
-    </nav>
-
   </header>
 
 
