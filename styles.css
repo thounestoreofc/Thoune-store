@@ -9908,3 +9908,70 @@ svg.thoune-bat,
 /* Não exibir camada de abertura antiga de Halloween/morcegos. */
 .opening-effect{display:none !important}
 .opening-bat,.thoune-bat{display:none !important}
+
+
+/* GUMBO FINAL PATCH — estrelas douradas pulsantes + controles compactos + logo sem sombra */
+#thoune-welcome .welcome-stars{z-index:3 !important;display:block !important;overflow:hidden !important;pointer-events:none !important;}
+#thoune-welcome .welcome-stars span{
+  position:absolute !important;top:-12vh !important;bottom:auto !important;
+  left:var(--star-left,10%) !important;display:block !important;
+  width:var(--star-size,20px) !important;height:var(--star-size,20px) !important;
+  margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;
+  background:transparent url('./gumbo-estrela-amarela.webp') center/contain no-repeat !important;
+  color:transparent !important;font-size:0 !important;line-height:0 !important;
+  opacity:0 !important;filter:drop-shadow(0 0 5px rgba(255,205,0,.65)) !important;
+  animation:gumboFinalStarFall var(--star-duration,10s) linear var(--star-delay,0s) infinite,
+            gumboFinalStarGlow 1.65s ease-in-out calc(var(--star-delay,0s) * -0.15) infinite !important;
+  will-change:transform,opacity,filter !important;
+}
+@keyframes gumboFinalStarFall{
+  0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}
+  10%{opacity:.98}
+  88%{opacity:.9}
+  100%{transform:translate3d(22px,118vh,0) rotate(180deg);opacity:0}
+}
+@keyframes gumboFinalStarGlow{
+  0%,100%{filter:drop-shadow(0 0 3px rgba(255,205,0,.45)) brightness(.96)}
+  50%{filter:drop-shadow(0 0 14px rgba(255,220,35,1)) brightness(1.3)}
+}
+/* Garante que nenhuma camada antiga de Halloween/morcegos apareça. */
+#thoune-welcome .welcome-bubbles .thoune-bat,
+#thoune-welcome .welcome-bubbles .opening-bat,
+#opening-effect,.opening-effect,.opening-bat,.thoune-bat{display:none !important;}
+/* Logo do cabeçalho limpa: sem sombra, moldura ou filtro verde. */
+.gumbo-header-v4 .brand-mark img{
+  filter:none !important;box-shadow:none !important;background:transparent !important;
+  object-fit:contain !important;
+}
+/* Ícones menores e rigorosamente centralizados nos próprios botões. */
+.gumbo-header-v4 > .menu-button,
+.gumbo-header-v4 > .cart-button{
+  width:42px !important;height:42px !important;min-width:42px !important;min-height:42px !important;
+  padding:0 !important;box-sizing:border-box !important;display:grid !important;
+  place-items:center !important;overflow:hidden !important;line-height:1 !important;
+}
+.gumbo-header-v4 > .menu-button .ui-icon-menu{
+  display:block !important;position:relative !important;width:17px !important;height:13px !important;
+  min-width:17px !important;min-height:13px !important;flex:none !important;margin:0 !important;
+  transform:none !important;font-size:0 !important;
+}
+.gumbo-header-v4 > .menu-button .ui-icon-menu::before{
+  content:"" !important;position:absolute !important;left:0 !important;top:0 !important;
+  width:17px !important;height:1.8px !important;border:0 !important;border-radius:2px !important;
+  background:currentColor !important;box-shadow:0 5.5px 0 currentColor,0 11px 0 currentColor !important;
+}
+.gumbo-header-v4 > .menu-button .ui-icon-menu::after{display:none !important;content:none !important;}
+.gumbo-header-v4 > .cart-button .cart-emoji{
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  width:19px !important;height:19px !important;min-width:19px !important;min-height:19px !important;
+  margin:0 !important;padding:0 !important;flex:none !important;font-size:17px !important;
+  line-height:19px !important;transform:none !important;overflow:hidden !important;
+}
+.gumbo-header-v4 > .cart-button .ui-icon-cart{display:none !important;}
+@media(max-width:760px){
+ .gumbo-header-v4 > .menu-button,.gumbo-header-v4 > .cart-button{width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;}
+ .gumbo-header-v4 > .cart-button .cart-emoji{font-size:16px !important;width:18px !important;height:18px !important;line-height:18px !important;}
+}
+@media(prefers-reduced-motion:reduce){
+ #thoune-welcome .welcome-stars span{animation:none !important;opacity:.72 !important;}
+}

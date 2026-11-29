@@ -1,0 +1,7 @@
+GUMBO STORE — V6 AJUSTES FINAIS
+
+- Mantida a base funcional v5.
+- Logo oficial do cabeçalho substituída pela imagem enviada sem sombra, com remoção do fundo verde chroma key e transparência.
+- Abertura: estrelas amarelas caindo com brilho pulsante; morcegos/efeitos antigos ocultados.
+- Cabeçalho: ícones do menu e carrinho menores, centralizados e contidos nos botões.
+- Nenhuma alteração em checkout, Supabase, catálogo, pedidos, estoque ou painel administrativo.
