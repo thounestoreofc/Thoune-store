@@ -1,0 +1,11 @@
+GUMBO STORE V10 — ÁUDIO DOS ANÚNCIOS E ACABAMENTO NAVY
+
+- Player público continua sem controles, mas não força mais o áudio permanentemente silenciado.
+- O código tenta iniciar os anúncios com áudio. Se o navegador bloquear autoplay com som, inicia silencioso e libera o áudio no primeiro toque/clique/tecla do visitante.
+- Mantida a reprodução em sequência e o loop do último anúncio para o primeiro.
+- Pesquisa recebeu fundo navy escuro uniforme em toda a barra.
+- Ícone quadrado do controle de ordenação recebeu o mesmo navy do painel.
+- Filtros de categoria e cards tiveram os tons petróleo/esverdeados substituídos por azul-marinho e azul luminoso.
+- Ajustado o espaço dos filtros para evitar o corte do brilho.
+- Seção de avaliações recebeu transição de fundo, painel para o título, contador e placeholder com identidade navy.
+- Nenhuma tabela SQL, configuração Supabase, checkout, PIX, carrinho, pedidos ou conteúdo do catálogo foi alterado.
