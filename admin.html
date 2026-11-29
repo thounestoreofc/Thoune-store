@@ -3782,8 +3782,13 @@ async function loadServiceStatus(){
   }
 
 
+  if (!data) {
+    alert("A configuração de atendimento (id = 1) não foi encontrada em store_settings.");
+    return;
+  }
+
   serviceOnline =
-    Boolean(data?.online);
+    Boolean(data.online);
 
 
   updateServiceUI();
@@ -3803,6 +3808,8 @@ function updateServiceUI(){
       "#toggle-service-button"
     );
 
+
+  if (!text || !button) return;
 
   if(serviceOnline){
 
@@ -3830,46 +3837,63 @@ async function toggleService(){
   const text = document.querySelector("#service-status-text");
   const newStatus = !serviceOnline;
   const previousStatus = serviceOnline;
+  const payload = { online: newStatus, updated_at: new Date().toISOString() };
 
   if (button) {
     button.disabled = true;
     button.textContent = "Salvando...";
   }
-  if (text) text.textContent = "Atualizando atendimento...";
+  if (text) text.textContent = "Sincronizando atendimento...";
 
   try {
-    // store_settings é a fonte oficial: o checkout/RPC valida o campo online
-    // nessa tabela, e public_store_settings expõe a configuração pública.
-    const { data, error } = await supabaseClient
+    // O painel e o checkout usam store_settings; a vitrine pública lê
+    // public_store_settings. As duas fontes precisam refletir o mesmo estado.
+    const baseUpdate = await supabaseClient
       .from("store_settings")
-      .update({ online: newStatus, updated_at: new Date().toISOString() })
-      .eq("id", 1)
-      .select("id, online")
-      .maybeSingle();
+      .update(payload)
+      .eq("id", 1);
+    if (baseUpdate.error) throw baseUpdate.error;
 
-    if (error) throw error;
-    if (!data) {
-      throw new Error("Nenhuma configuração foi atualizada. Verifique se existe a linha id = 1 em store_settings e as permissões de administrador.");
-    }
-
-    serviceOnline = Boolean(data.online);
-    updateServiceUI();
-
-    // Confirma a leitura pública, sem tentar escrever em uma possível view somente leitura.
-    const { data: publicData, error: publicError } = await supabaseClient
+    const publicUpdate = await supabaseClient
       .from("public_store_settings")
-      .select("online")
-      .maybeSingle();
-
-    if (publicError) {
-      console.warn("Não foi possível confirmar a leitura pública do status:", publicError.message);
-    } else if (publicData && Boolean(publicData.online) !== serviceOnline) {
-      console.warn("O status público ainda não refletiu a alteração. Verifique a definição de public_store_settings no Supabase.");
+      .update(payload)
+      .eq("id", 1);
+    if (publicUpdate.error) {
+      throw new Error("O status foi salvo nas configurações administrativas, mas não foi sincronizado com a loja: " + publicUpdate.error.message);
     }
-  } catch (error) {
-    serviceOnline = previousStatus;
+
+    const [baseCheck, publicCheck] = await Promise.all([
+      supabaseClient.from("store_settings").select("id, online").eq("id", 1).maybeSingle(),
+      supabaseClient.from("public_store_settings").select("id, online").eq("id", 1).maybeSingle()
+    ]);
+
+    if (baseCheck.error) throw baseCheck.error;
+    if (publicCheck.error) throw publicCheck.error;
+    if (!baseCheck.data || !publicCheck.data) {
+      throw new Error("Não foi possível confirmar o status nas duas configurações da loja.");
+    }
+    if (Boolean(baseCheck.data.online) !== newStatus || Boolean(publicCheck.data.online) !== newStatus) {
+      throw new Error("As configurações da loja ficaram diferentes. Atualize a página e confira o status no Supabase.");
+    }
+
+    serviceOnline = newStatus;
     updateServiceUI();
-    alert("Não foi possível alterar o atendimento:\n" + (error?.message || "Erro desconhecido"));
+  } catch (error) {
+    // Releia o estado salvo antes de exibir o resultado: evita mostrar
+    // online/offline incorretamente caso uma das duas atualizações tenha passado.
+    try {
+      const { data } = await supabaseClient
+        .from("store_settings")
+        .select("online")
+        .eq("id", 1)
+        .maybeSingle();
+      if (data) serviceOnline = Boolean(data.online);
+      else serviceOnline = previousStatus;
+    } catch (_) {
+      serviceOnline = previousStatus;
+    }
+    updateServiceUI();
+    alert("Não foi possível sincronizar o atendimento:\n" + (error?.message || "Erro desconhecido"));
   } finally {
     if (button) button.disabled = false;
     updateServiceUI();

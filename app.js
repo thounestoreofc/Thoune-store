@@ -1376,7 +1376,6 @@ async function loadGumboAds() {
       // O vídeo é uma peça publicitária passiva: sem controles do visitante.
       video.controls = false;
       video.removeAttribute("controls");
-      video.removeAttribute("controls");
       video.setAttribute("controlslist", "nofullscreen nodownload noplaybackrate noremoteplayback");
       video.setAttribute("disablepictureinpicture", "");
       video.setAttribute("disableremoteplayback", "");
@@ -1437,3 +1436,30 @@ async function loadGumboAds() {
     showEmpty("Não foi possível carregar os anúncios agora. Tente novamente em instantes.");
   }
 }
+
+
+/* Mantém o banner público sem ações de expansão/ajuste, inclusive se algum
+   componente legado inserir esses botões dinamicamente. */
+(function lockPublicAdActions(){
+  const banner = document.querySelector("#gumbo-ad-tv");
+  if (!banner) return;
+  const removeAdActions = () => {
+    banner.querySelectorAll("button,[role='button'],a").forEach(element => {
+      const signature = [
+        element.className?.baseVal || element.className || "",
+        element.id || "",
+        element.getAttribute("aria-label") || "",
+        element.getAttribute("title") || "",
+        element.textContent || ""
+      ].join(" ").toLowerCase();
+      if (/(expand|fullscreen|full.?screen|fit|ajust|tela cheia|expandir)/.test(signature)) {
+        element.remove();
+      }
+    });
+  };
+  removeAdActions();
+  if (typeof MutationObserver !== "undefined") {
+    const observer = new MutationObserver(removeAdActions);
+    observer.observe(banner, { childList: true, subtree: true });
+  }
+})();

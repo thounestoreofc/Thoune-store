@@ -1,0 +1,9 @@
+GUMBO STORE V13 — CONTROLES DO ANÚNCIO, CATÁLOGO E ATENDIMENTO
+
+- Banner público: reforçada a remoção de ações de expansão/tela cheia/ajuste, inclusive controles inseridos dinamicamente. O vídeo continua sem controles do visitante; áudio e reprodução automática/sequencial foram preservados.
+- Atendimento: o painel administrativo sincroniza o campo online nas configurações store_settings e public_store_settings, que são consultadas por checkout/admin e vitrine pública, e relê os dois valores para confirmar consistência.
+- Catálogo: removido o fundo retangular extra atrás dos controles de pesquisa/ordenação; painel de ordenação mantém o azul-marinho.
+- Filtros: brilho azul usa sombra difusa arredondada; removida a rolagem horizontal da fileira que podia cortar a sombra. Os filtros podem quebrar linha quando necessário.
+- Cache: atualizados os identificadores de versão de styles.css e app.js na página principal.
+- Preservados catálogo, produtos, pagamentos, PIX, carrinho, pedidos, avaliações, anúncios e assets.
+- Não foi executado teste contra o projeto Supabase remoto; a confirmação final do status depende das permissões e da estrutura efetiva das tabelas no banco.
