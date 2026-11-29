@@ -3826,50 +3826,54 @@ function updateServiceUI(){
 
 
 async function toggleService(){
+  const button = document.querySelector("#toggle-service-button");
+  const text = document.querySelector("#service-status-text");
   const newStatus = !serviceOnline;
-  const updatedAt = new Date().toISOString();
+  const previousStatus = serviceOnline;
 
-  // A área administrativa usa store_settings, mas a loja pública lê
-  // public_store_settings. Atualizamos as duas fontes para manter o status sincronizado.
-  const { error: adminError } = await supabaseClient
-    .from("store_settings")
-    .update({ online: newStatus, updated_at: updatedAt })
-    .eq("id", 1);
-
-  if (adminError) {
-    alert("Não foi possível alterar o atendimento:\n" + adminError.message);
-    return;
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Salvando...";
   }
+  if (text) text.textContent = "Atualizando atendimento...";
 
-  const { data: publicRow, error: publicReadError } = await supabaseClient
-    .from("public_store_settings")
-    .select("id")
-    .maybeSingle();
+  try {
+    // store_settings é a fonte oficial: o checkout/RPC valida o campo online
+    // nessa tabela, e public_store_settings expõe a configuração pública.
+    const { data, error } = await supabaseClient
+      .from("store_settings")
+      .update({ online: newStatus, updated_at: new Date().toISOString() })
+      .eq("id", 1)
+      .select("id, online")
+      .maybeSingle();
 
-  if (publicReadError || !publicRow?.id) {
-    // Reverte a alteração administrativa para não deixar os dois status divergentes.
-    await supabaseClient.from("store_settings")
-      .update({ online: serviceOnline, updated_at: new Date().toISOString() })
-      .eq("id", 1);
-    alert("O status administrativo não foi sincronizado com a loja pública.\n" + (publicReadError?.message || "Não foi encontrada a configuração pública da loja."));
-    return;
+    if (error) throw error;
+    if (!data) {
+      throw new Error("Nenhuma configuração foi atualizada. Verifique se existe a linha id = 1 em store_settings e as permissões de administrador.");
+    }
+
+    serviceOnline = Boolean(data.online);
+    updateServiceUI();
+
+    // Confirma a leitura pública, sem tentar escrever em uma possível view somente leitura.
+    const { data: publicData, error: publicError } = await supabaseClient
+      .from("public_store_settings")
+      .select("online")
+      .maybeSingle();
+
+    if (publicError) {
+      console.warn("Não foi possível confirmar a leitura pública do status:", publicError.message);
+    } else if (publicData && Boolean(publicData.online) !== serviceOnline) {
+      console.warn("O status público ainda não refletiu a alteração. Verifique a definição de public_store_settings no Supabase.");
+    }
+  } catch (error) {
+    serviceOnline = previousStatus;
+    updateServiceUI();
+    alert("Não foi possível alterar o atendimento:\n" + (error?.message || "Erro desconhecido"));
+  } finally {
+    if (button) button.disabled = false;
+    updateServiceUI();
   }
-
-  const { error: publicUpdateError } = await supabaseClient
-    .from("public_store_settings")
-    .update({ online: newStatus, updated_at: updatedAt })
-    .eq("id", publicRow.id);
-
-  if (publicUpdateError) {
-    await supabaseClient.from("store_settings")
-      .update({ online: serviceOnline, updated_at: new Date().toISOString() })
-      .eq("id", 1);
-    alert("Não foi possível publicar o novo status para os clientes:\n" + publicUpdateError.message);
-    return;
-  }
-
-  serviceOnline = newStatus;
-  updateServiceUI();
 }
 
 
