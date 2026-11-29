@@ -93,13 +93,8 @@ function formatDate(value) {
 }
 
 function playOpeningEffect() {
-  if (sessionStorage.getItem("thoune-opening-effect-v1043")) return;
-  sessionStorage.setItem("thoune-opening-effect-v1043", "1");
-  const layer = document.createElement("div");
-  layer.className = "opening-effect";
-  layer.innerHTML = Array.from({ length: 10 }, (_, i) => `<span class="opening-bat b${i + 1}" aria-hidden="true">🦇</span>`).join("");
-  document.body.appendChild(layer);
-  window.setTimeout(() => layer.remove(), 1800);
+  // A abertura da Gumbo Store usa estrelas decorativas no próprio painel.
+  // Não criar mais a camada antiga de morcegos.
 }
 
 function initializeTheme() {
@@ -1321,46 +1316,3 @@ async function initialize() {
 }
 
 initialize().catch(error => console.error("Erro durante a inicialização da Thoune Store:", error));
-
-
-/* THOUNE v1152 — troca os emojis por silhuetas SVG com asas animadas. */
-(function initThouneAnimatedBats() {
-  const batSvg = '<svg class="thoune-bat" viewBox="0 0 100 64" aria-hidden="true" focusable="false">' +
-    '<path class="bat-wing bat-wing-left" fill="#000000" d="M50 30 C39 17 25 5 2 8 C9 18 15 20 19 31 C10 27 6 30 3 36 C15 34 21 42 27 48 C32 41 39 43 50 53 Z"/>' +
-    '<path class="bat-wing bat-wing-right" fill="#000000" d="M50 30 C61 17 75 5 98 8 C91 18 85 20 81 31 C90 27 94 30 97 36 C85 34 79 42 73 48 C68 41 61 43 50 53 Z"/>' +
-    '<path class="bat-body" fill="#000000" d="M43 26 Q50 19 57 26 L61 42 L55 39 L50 48 L45 39 L39 42 Z"/>' +
-    '<circle class="bat-body" fill="#000000" cx="50" cy="24" r="7"/>' +
-    '<path class="bat-body" fill="#000000" d="M44 20 L42 12 L49 18 M56 20 L58 12 L51 18 Z"/>' +
-    '</svg>';
-  function replaceBats(scope) {
-    if (!scope || !scope.querySelectorAll) return;
-    scope.querySelectorAll('.welcome-bubbles span, .opening-bat').forEach(function (el) {
-      if (el.dataset.thouneBatReady === '1') return;
-      el.innerHTML = batSvg;
-      el.dataset.thouneBatReady = '1';
-      el.setAttribute('aria-hidden', 'true');
-    });
-  }
-  function start() {
-    replaceBats(document);
-    const observer = new MutationObserver(function (records) {
-      records.forEach(function (record) {
-        record.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) {
-            if (node.matches && (node.matches('.welcome-bubbles span, .opening-bat'))) {
-              replaceBats(node.parentNode || document);
-            } else {
-              replaceBats(node);
-            }
-          }
-        });
-      });
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
-  } else {
-    start();
-  }
-})();

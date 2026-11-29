@@ -9778,3 +9778,133 @@ svg.thoune-bat,
   .gumbo-header-v4 .brand-mark{width:132px !important;height:54px !important;}
   .gumbo-header-v4 > .menu-button,.gumbo-header-v4 > .cart-button{width:38px;height:38px;}
 }
+
+
+/* =========================================================
+   GUMBO STORE — ABERTURA DEFINITIVA AZUL + ESTRELAS DOURADAS
+   Substitui de fato o fundo e os efeitos antigos de Halloween.
+   ========================================================= */
+#thoune-welcome.thoune-welcome,
+.thoune-welcome{
+  background-color:#020611 !important;
+  background-image:
+    linear-gradient(180deg,rgba(1,7,22,.12),rgba(1,8,25,.30)),
+    url('./gumbo-fundo-estrelado-v5.webp') !important;
+  background-position:center center,center center !important;
+  background-size:cover,cover !important;
+  background-repeat:no-repeat,no-repeat !important;
+  color:#f5faff !important;
+}
+#thoune-welcome::before,
+#thoune-welcome::after,
+.thoune-welcome::before,
+.thoune-welcome::after{
+  border-color:rgba(44,145,255,.32) !important;
+  box-shadow:0 0 58px rgba(16,105,226,.24),inset 0 0 54px rgba(15,89,190,.13) !important;
+}
+#thoune-welcome .welcome-content,
+.thoune-welcome .welcome-content{
+  border:1px solid rgba(64,157,255,.72) !important;
+  background:linear-gradient(145deg,rgba(2,16,43,.91),rgba(4,34,76,.86)) !important;
+  box-shadow:0 0 0 1px rgba(31,111,220,.24),0 0 34px rgba(21,112,226,.30),0 24px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(210,235,255,.13) !important;
+  backdrop-filter:blur(10px) !important;
+  -webkit-backdrop-filter:blur(10px) !important;
+}
+#thoune-welcome .welcome-logo-mark,
+.thoune-welcome .welcome-logo-mark{
+  border:2px solid #287fdb !important;
+  background:linear-gradient(145deg,#092b58,#03152e) !important;
+  box-shadow:0 0 0 5px rgba(38,125,224,.17),0 0 30px rgba(28,126,239,.55) !important;
+}
+#thoune-welcome .welcome-logo-mark img,
+.thoune-welcome .welcome-logo-mark img{
+  filter:drop-shadow(0 5px 12px rgba(0,88,210,.28)) !important;
+}
+#thoune-welcome .welcome-kicker,
+.thoune-welcome .welcome-kicker{
+  color:#9acfff !important;
+  text-shadow:0 0 14px rgba(68,157,255,.35) !important;
+}
+#thoune-welcome .welcome-content h1 span,
+.thoune-welcome .welcome-content h1 span{
+  color:#62baff !important;
+  text-shadow:0 0 18px rgba(54,151,255,.30) !important;
+}
+#thoune-welcome .welcome-subtitle,
+.thoune-welcome .welcome-subtitle{color:#d7eaff !important}
+#thoune-welcome .welcome-loader,
+.thoune-welcome .welcome-loader{background:rgba(104,174,232,.20) !important}
+#thoune-welcome .welcome-loader span,
+.thoune-welcome .welcome-loader span{
+  background:linear-gradient(90deg,#0758b5,#8bd8ff) !important;
+  box-shadow:0 0 15px rgba(80,177,255,.8) !important;
+}
+#thoune-welcome #welcome-skip,
+.thoune-welcome #welcome-skip{
+  color:#f7fbff !important;
+  border:1px solid rgba(129,207,255,.9) !important;
+  background:linear-gradient(110deg,#062d63,#075da9 55%,#103f87) !important;
+  box-shadow:0 8px 28px rgba(0,76,176,.42),0 0 22px rgba(82,164,255,.22),inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+#thoune-welcome #welcome-skip span,
+.thoune-welcome #welcome-skip span{color:#c7e8ff !important}
+
+/* Estrelas amarelas fornecidas pelo usuário: caem e pulsam em brilho. */
+#thoune-welcome .welcome-stars,
+.thoune-welcome .welcome-stars{
+  position:absolute !important; inset:0 !important; z-index:1 !important;
+  overflow:hidden !important; pointer-events:none !important;
+}
+#thoune-welcome .welcome-stars span,
+.thoune-welcome .welcome-stars span{
+  position:absolute !important;
+  top:-12vh !important; bottom:auto !important;
+  left:var(--star-left,10%) !important;
+  display:block !important;
+  width:var(--star-size,22px) !important;
+  height:var(--star-size,22px) !important;
+  padding:0 !important; margin:0 !important;
+  border:0 !important; border-radius:0 !important;
+  background:transparent url('./gumbo-estrela-amarela.webp') center/contain no-repeat !important;
+  color:transparent !important; font-size:0 !important; line-height:0 !important;
+  opacity:0 !important;
+  filter:drop-shadow(0 0 5px rgba(255,205,0,.8)) !important;
+  animation:
+    gumboGoldStarFall var(--star-duration,10s) linear var(--star-delay,0s) infinite,
+    gumboGoldStarPulse 1.8s ease-in-out calc(var(--star-delay,0s) * -0.2) infinite !important;
+}
+#thoune-welcome .welcome-stars span:nth-child(1){--star-left:4%;--star-size:18px;--star-duration:10s;--star-delay:-2s}
+#thoune-welcome .welcome-stars span:nth-child(2){--star-left:11%;--star-size:27px;--star-duration:13s;--star-delay:-8s}
+#thoune-welcome .welcome-stars span:nth-child(3){--star-left:18%;--star-size:15px;--star-duration:9s;--star-delay:-4s}
+#thoune-welcome .welcome-stars span:nth-child(4){--star-left:26%;--star-size:22px;--star-duration:12s;--star-delay:-6s}
+#thoune-welcome .welcome-stars span:nth-child(5){--star-left:34%;--star-size:19px;--star-duration:11s;--star-delay:-1s}
+#thoune-welcome .welcome-stars span:nth-child(6){--star-left:42%;--star-size:14px;--star-duration:8s;--star-delay:-5s}
+#thoune-welcome .welcome-stars span:nth-child(7){--star-left:50%;--star-size:25px;--star-duration:13s;--star-delay:-9s}
+#thoune-welcome .welcome-stars span:nth-child(8){--star-left:58%;--star-size:18px;--star-duration:10s;--star-delay:-3s}
+#thoune-welcome .welcome-stars span:nth-child(9){--star-left:66%;--star-size:14px;--star-duration:9s;--star-delay:-7s}
+#thoune-welcome .welcome-stars span:nth-child(10){--star-left:73%;--star-size:26px;--star-duration:12s;--star-delay:-2s}
+#thoune-welcome .welcome-stars span:nth-child(11){--star-left:81%;--star-size:18px;--star-duration:10s;--star-delay:-6s}
+#thoune-welcome .welcome-stars span:nth-child(12){--star-left:89%;--star-size:23px;--star-duration:13s;--star-delay:-4s}
+#thoune-welcome .welcome-stars span:nth-child(13){--star-left:96%;--star-size:16px;--star-duration:9s;--star-delay:-1s}
+#thoune-welcome .welcome-stars span:nth-child(14){--star-left:22%;--star-size:13px;--star-duration:14s;--star-delay:-10s}
+#thoune-welcome .welcome-stars span:nth-child(15){--star-left:39%;--star-size:21px;--star-duration:11s;--star-delay:-7s}
+#thoune-welcome .welcome-stars span:nth-child(16){--star-left:62%;--star-size:15px;--star-duration:9s;--star-delay:-3s}
+#thoune-welcome .welcome-stars span:nth-child(17){--star-left:78%;--star-size:20px;--star-duration:13s;--star-delay:-9s}
+#thoune-welcome .welcome-stars span:nth-child(18){--star-left:93%;--star-size:14px;--star-duration:10s;--star-delay:-5s}
+@keyframes gumboGoldStarFall{
+  0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}
+  12%{opacity:.96}
+  84%{opacity:.92}
+  100%{transform:translate3d(20px,116vh,0) rotate(150deg);opacity:0}
+}
+@keyframes gumboGoldStarPulse{
+  0%,100%{filter:drop-shadow(0 0 3px rgba(255,205,0,.45)) brightness(.96)}
+  50%{filter:drop-shadow(0 0 13px rgba(255,210,0,1)) brightness(1.22)}
+}
+@media(prefers-reduced-motion:reduce){
+  #thoune-welcome .welcome-stars span{animation:none !important;opacity:.65 !important}
+}
+
+/* Não exibir camada de abertura antiga de Halloween/morcegos. */
+.opening-effect{display:none !important}
+.opening-bat,.thoune-bat{display:none !important}

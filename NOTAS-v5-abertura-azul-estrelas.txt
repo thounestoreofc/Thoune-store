@@ -1,0 +1,15 @@
+GUMBO STORE — V5 ABERTURA AZUL E ESTRELAS
+
+Base: GumboStore-v4-logo-oficial-header-invertido.zip
+
+Alterações:
+- Logo da barra refeita a partir da imagem enviada com fundo azul; fundo removido por máscara de chroma key, mantendo contorno e sombra azul.
+- Header mantém menu à esquerda, logo central e carrinho à direita.
+- Abertura usa fundo preto estrelado gumbo-fundo-estrelado-v5.webp.
+- Foto de perfil gumbo-perfil.webp preservada no quadrado da abertura.
+- Paleta laranja substituída por azul-marinho/azul luminoso na abertura.
+- Estrelas amarelas usam a imagem enviada, caem pelo painel e têm brilho pulsante.
+- Removida a rotina JavaScript que convertia estrelas em morcegos SVG.
+- Desativado o antigo efeito de morcegos da abertura.
+
+Não foram alterados os fluxos de loja, catálogo, carrinho, checkout, Pix, pedidos ou Supabase.
