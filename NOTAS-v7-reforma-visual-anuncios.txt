@@ -1,0 +1,23 @@
+Gumbo Store — V7 (reforma visual + anúncios dinâmicos)
+
+Base: GumboStore-v6-estrelas-logo-icones.zip.
+
+Alterações desta versão:
+- Mantida a tela de abertura e a estrutura de autenticação/painel existentes.
+- Vitrine simplificada: removida a seção de benefícios e a seção Como comprar/Como funciona.
+- Criado painel de anúncios em formato de TV na página inicial.
+- Criada opção Anúncios no painel administrativo para upload, ativação/pausa e exclusão de vídeos.
+- Os vídeos são guardados no Supabase Storage (bucket store-ads), e seus metadados na tabela public.store_ads.
+- Menu da loja passa a mostrar Catálogo, FAQ, Suporte e Termos.
+- Atualizadas referências públicas da marca para Gumbo Store.
+- Nova identidade visual azul-marinho escura com bordas e brilhos azuis.
+- Catálogo, avaliações, FAQ, suporte e termos preservados.
+
+IMPORTANTE — configuração única necessária:
+1. Antes de usar a nova função Anúncios, execute supabase_gumbo_ads_setup.sql no SQL Editor do Supabase do projeto da loja.
+2. A função depende da função public.is_admin() já usada pelo painel. Não execute se essa função não existir; confira a configuração atual primeiro.
+3. O bucket aceita MP4, WebM e MOV, com limite de 100 MB por arquivo.
+4. Upload, alteração e exclusão são restritos a contas autenticadas reconhecidas por public.is_admin(). A reprodução pública é somente leitura.
+5. Depois de executar o SQL, publique todos os arquivos do ZIP no GitHub Pages. Trocar vídeos depois disso será feito pelo painel, sem novo ZIP.
+
+Preservação: não foram alterados os fluxos de checkout, Pix, pedidos, comprovantes, cancelamento, avaliações, estoque, produtos ou autenticação administrativa.

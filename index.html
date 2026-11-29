@@ -95,7 +95,7 @@
 
 <body>
 
-  <!-- Abertura de boas-vindas Thoune Store -->
+  <!-- Abertura de boas-vindas Gumbo Store -->
   <div id="thoune-welcome" class="thoune-welcome" role="status" aria-label="Bem-vindo à Gumbo Store">
     <div class="welcome-bubbles welcome-stars" aria-hidden="true"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
     <div class="welcome-content">
@@ -166,9 +166,10 @@
 
     <!-- Navegação mantida; abre pelo botão de menu em telas grandes e pequenas -->
     <nav class="mobile-nav" id="mobile-nav" aria-label="Menu principal">
-      <a href="#catalogo">Itens</a>
-      <a href="#como-comprar">Como comprar</a>
+      <a href="#catalogo">Catálogo</a>
       <a href="#faq">FAQ</a>
+      <a href="#suporte">Suporte</a>
+      <a href="#" data-open-terms>Termos</a>
     </nav>
   </header>
 
@@ -179,163 +180,21 @@
 
   <main id="main-content">
 
-    <!-- ===================================================
-         HERO
-    ==================================================== -->
-
-    <section
-      class="hero"
-      id="inicio"
-    >
-
-      <div class="hero-overlay"></div>
-
-      <div class="hero-content">
-
-        <div
-          class="online-pill"
-          id="service-status"
-          aria-live="polite"
-        >
-
-          <span></span>
-
-          <strong>
-            Atendimento online
-          </strong>
-
-        </div>
-
-
-        <p class="eyebrow">
-          THOUNE STORE · FLEE THE FACILITY
-        </p>
-
-
-        <h1>
-          Encontre a marreta
-          <br>
-          <em>que combina com você.</em>
-        </h1>
-
-
-        <p class="hero-subtitle">
-          Marretas para Flee the Facility organizadas por raridades e prontas para você escolher.
-        </p>
-
-
-        <div class="hero-actions">
-
-          <a
-            class="hero-link"
-            href="#catalogo"
-          >
-            Explorar marretas
-            <span>↓</span>
-          </a>
-
-        </div>
-
+    <!-- PAINEL DE ANÚNCIOS -->
+    <section class="gumbo-ads-section" id="inicio" aria-label="Anúncios da Gumbo Store">
+      <div class="online-pill gumbo-ads-status" id="service-status" aria-live="polite">
+        <span></span><strong>Atendimento online</strong>
       </div>
-
+      <div class="gumbo-ad-tv" id="gumbo-ad-tv">
+        <div class="gumbo-ad-tv-top"><span class="gumbo-ad-live-dot"></span><span>GUMBO STORE • ANÚNCIOS</span><span class="gumbo-ad-screen-label">▶ VÍDEOS</span></div>
+        <div class="gumbo-ad-screen" id="gumbo-ad-screen">
+          <div class="gumbo-ad-empty" id="gumbo-ad-empty"><span aria-hidden="true">✦</span><strong>Novidades da Gumbo Store</strong><small>Em breve, anúncios e novidades aparecerão aqui.</small></div>
+          <video id="gumbo-ad-video" controls playsinline muted preload="metadata" hidden></video>
+        </div>
+        <div class="gumbo-ad-tv-bottom"><span>GUMBO STORE</span><span class="gumbo-ad-speaker" aria-hidden="true">▥ ▥ ▥</span></div>
+      </div>
+      <p class="gumbo-ads-caption">Fique por dentro das novidades, lançamentos e anúncios da loja.</p>
     </section>
-
-
-    <!-- ===================================================
-         BENEFÍCIOS
-    ==================================================== -->
-
-    <section
-      class="benefits section"
-      aria-label="Benefícios da Thoune Store"
-    >
-
-      <article>
-
-        <span class="benefit-icon" aria-hidden="true">🔒</span>
-
-        <div>
-          <strong>
-            Compra segura
-          </strong>
-
-          <p>
-            Checkout simples, pagamento via Pix e entrega manual.
-          </p>
-        </div>
-
-      </article>
-
-
-      <article>
-
-        <span class="benefit-icon" aria-hidden="true">🧾</span>
-
-        <div>
-          <strong>
-            Compra rápida
-          </strong>
-
-          <p>
-            Você escolhe seus produtos, informa os dados da entrega e realiza o pagamento via Pix.
-          </p>
-        </div>
-
-      </article>
-
-
-      <article>
-
-        <span class="benefit-icon" aria-hidden="true">🛍️</span>
-
-        <div>
-          <strong>
-            Entrega manual
-          </strong>
-
-          <p>
-            Eu mesmo realizo as entregas, por ordem dos pedidos.
-          </p>
-        </div>
-
-      </article>
-
-
-      <article>
-
-        <span class="benefit-icon" aria-hidden="true">🎧</span>
-
-        <div>
-          <strong>
-            Atendimento especial
-          </strong>
-
-          <p>
-            Suporte direto pelo TikTok da loja.
-          </p>
-        </div>
-
-      </article>
-
-
-      <article>
-
-        <span class="benefit-icon" aria-hidden="true">💳</span>
-
-        <div>
-          <strong>
-            Pix
-          </strong>
-
-          <p>
-            Pagamento rápido e prático.
-          </p>
-        </div>
-
-      </article>
-
-    </section>
-
 
     <!-- ===================================================
          CATÁLOGO
@@ -561,32 +420,6 @@
 
 
     <!-- ===================================================
-         COMO COMPRAR
-    ==================================================== -->
-
-    <section
-      class="how-section section"
-      id="como-comprar"
-    >
-
-      <div class="section-heading centered">
-        <p class="eyebrow">COMO FUNCIONA</p>
-        <h2>Como comprar sem complicação?</h2>
-        <p>Você escolhe os produtos, informa os dados necessários para a entrega e realiza o pagamento via Pix.</p>
-      </div>
-
-      <div class="steps">
-        <article><b>01</b><span><span class="ui-icon ui-icon-bag" aria-hidden="true"></span></span><h3>Escolha</h3><p>Encontre suas marretas e adicione ao carrinho.</p></article>
-        <article><b>02</b><span><span class="ui-icon ui-icon-receipt" aria-hidden="true"></span></span><h3>Confira</h3><p>Revise as quantidades e veja o total do pedido.</p></article>
-        <article><b>03</b><span><span class="ui-icon ui-icon-user" aria-hidden="true"></span></span><h3>Informe os usuários</h3><p>Digite seu usuário do TikTok, seu usuário do Roblox e o nome do remetente do Pix.</p></article>
-        <article><b>04</b><span><span class="ui-icon ui-icon-card" aria-hidden="true"></span></span><h3>Pague via Pix</h3><p>Crie o pedido, confira o valor e faça o pagamento pelo Pix.</p></article>
-        <article><b>05</b><span><span class="ui-icon ui-icon-box" aria-hidden="true"></span></span><h3>Aguarde a entrega</h3><p>As entregas são manuais e seguem a ordem dos pedidos.</p></article>
-      </div>
-
-    </section>
-
-
-    <!-- ===================================================
          AVALIAÇÕES
     ==================================================== -->
 
@@ -608,7 +441,7 @@
           </h2>
 
           <p>
-            Veja experiências compartilhadas por clientes da Thoune Store.
+            Veja experiências compartilhadas por clientes da Gumbo Store.
           </p>
 
         </div>
@@ -666,7 +499,7 @@
           </h2>
 
           <p>
-            Não encontrou o que procura? Fale com nosso suporte pelo TikTok da Thoune Store.
+            Não encontrou o que procura? Fale com nosso suporte pelo TikTok da Gumbo Store.
           </p>
 
         </div>
@@ -760,7 +593,7 @@
 
         <details>
           <summary>Como funciona a entrega?</summary>
-          <p>A entrega é manual, feita pelo responsável da Thoune Store, e segue a ordem dos pedidos após a confirmação do pagamento e a verificação do comprovante. Não é um bot automático; pode haver tempo de espera.</p>
+          <p>A entrega é manual, feita pelo responsável da Gumbo Store, e segue a ordem dos pedidos após a confirmação do pagamento e a verificação do comprovante. Não é um bot automático; pode haver tempo de espera.</p>
         </details>
 
         <details>
@@ -775,22 +608,9 @@
 
         <details>
           <summary>Como entro em contato com a loja?</summary>
-          <p>Use o botão de suporte e fale com a Thoune Store pelo TikTok oficial indicado no site.</p>
+          <p>Use o botão de suporte e fale com a Gumbo Store pelo TikTok oficial indicado no site.</p>
         </details>
 
-
-
-        <details>
-
-          <summary>
-            Como funciona a entrega?
-          </summary>
-
-          <p>
-            Depois que o pagamento for confirmado, o pedido passa para a etapa de entrega e o site apresenta as instruções disponíveis.
-          </p>
-
-        </details>
 
       </div>
 
@@ -1016,7 +836,7 @@
       <div class="checkout-content">
 
         <div class="manual-delivery-notice" role="note" style="border:1px solid #7950d8;background:rgba(121,80,216,.12);border-radius:14px;padding:14px;margin-bottom:16px;">
-          <strong>🚚 Entrega manual — Thoune Store</strong>
+          <strong>🚚 Entrega manual — Gumbo Store</strong>
           <p style="margin:8px 0 0;">Não usamos bot automático. Eu mesmo realizo as entregas, seguindo a ordem dos pedidos. Antes de continuar, confira seus dados e veja a posição estimada da fila.</p>
         </div>
 
@@ -1210,9 +1030,7 @@
 
     <div class="footer-brand">
 
-      <strong>
-        Thoune Store
-      </strong>
+      <strong>Gumbo Store</strong>
 
       <p>
         Mais que uma loja, uma comunidade.
@@ -1225,10 +1043,6 @@
 
       <a href="#catalogo">
         Catálogo
-      </a>
-
-      <a href="#como-comprar">
-        Como comprar
       </a>
 
       <a href="#faq">
@@ -1256,7 +1070,7 @@
 
 
     <small>
-      © 2026 Thoune Store · Todos os direitos reservados.
+      © 2026 Gumbo Store · Todos os direitos reservados.
     </small>
 
   </footer>
@@ -1279,7 +1093,7 @@
     <div class="modal-card terms-card">
       <div class="modal-header">
         <div>
-          <p class="eyebrow">THOUNE STORE</p>
+          <p class="eyebrow">GUMBO STORE</p>
           <h2>Termos da loja</h2>
         </div>
 

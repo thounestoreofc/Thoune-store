@@ -9975,3 +9975,56 @@ svg.thoune-bat,
 @media(prefers-reduced-motion:reduce){
  #thoune-welcome .welcome-stars span{animation:none !important;opacity:.72 !important;}
 }
+
+/* =========================================================
+   GUMBO STORE — identidade azul-marinho e área de anúncios
+   Escopo visual; preserva os componentes funcionais existentes.
+========================================================= */
+:root{--gumbo-navy:#020817;--gumbo-panel:#07152b;--gumbo-blue:#168dff;--gumbo-cyan:#54d8ff;--gumbo-line:rgba(58,166,255,.42);}
+html{scroll-behavior:smooth;background:#020817;}
+body{background:radial-gradient(ellipse at 50% 0%,#0a2342 0%,#030d20 42%,#010611 100%) !important;color:#eaf5ff !important;}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 12% 18%,rgba(28,112,210,.13),transparent 28%),radial-gradient(circle at 86% 72%,rgba(26,88,170,.12),transparent 30%),linear-gradient(180deg,rgba(2,8,23,.92),rgba(2,8,23,.98));}
+.site-header.gumbo-header-v4{background:rgba(2,12,29,.94)!important;border-bottom:1px solid rgba(66,167,255,.3)!important;box-shadow:0 8px 28px rgba(0,0,0,.28),0 1px 18px rgba(27,127,255,.08)!important;backdrop-filter:blur(18px)!important;}
+.gumbo-header-v4 .mobile-nav{background:rgba(3,15,35,.98)!important;border:1px solid var(--gumbo-line)!important;box-shadow:0 18px 48px rgba(0,0,0,.45),0 0 22px rgba(24,139,255,.12)!important;}
+.gumbo-header-v4 .mobile-nav a{color:#e9f6ff!important;}
+.gumbo-header-v4 .menu-button,.gumbo-header-v4 .cart-button{background:linear-gradient(145deg,#0a2342,#061329)!important;border:1px solid rgba(67,170,255,.48)!important;box-shadow:0 0 18px rgba(25,132,255,.13)!important;}
+.gumbo-ads-section{width:min(100% - 32px,1120px);margin:28px auto 48px;display:grid;justify-items:center;gap:16px;}
+.gumbo-ads-status{justify-self:start;margin:0 0 2px!important;background:rgba(7,22,45,.86)!important;border:1px solid rgba(65,162,255,.28)!important;}
+.gumbo-ad-tv{width:min(100%,850px);padding:12px;border-radius:24px;background:linear-gradient(145deg,#0b1d38,#030a18 72%);border:1px solid rgba(74,174,255,.65);box-shadow:0 0 0 1px rgba(54,142,255,.12),0 0 30px rgba(17,117,255,.19),0 24px 70px rgba(0,0,0,.45);}
+.gumbo-ad-tv-top,.gumbo-ad-tv-bottom{display:flex;align-items:center;gap:9px;padding:5px 8px 11px;color:#9ecfff;font-size:10px;font-weight:900;letter-spacing:.16em;}
+.gumbo-ad-screen-label{margin-left:auto;color:#54d8ff;font-size:9px;}
+.gumbo-ad-live-dot{width:7px;height:7px;border-radius:50%;background:#45e6a1;box-shadow:0 0 10px #45e6a1;}
+.gumbo-ad-screen{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at center,#102b4d,#020713 76%);border:1px solid rgba(81,171,255,.38);box-shadow:inset 0 0 30px rgba(0,0,0,.7);}
+.gumbo-ad-screen video{display:block;width:100%;height:100%;object-fit:contain;background:#000;}
+.gumbo-ad-screen video[hidden]{display:none!important;}
+.gumbo-ad-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;text-align:center;padding:20px;color:#eaf6ff;}
+.gumbo-ad-empty[hidden]{display:none!important;}
+.gumbo-ad-empty>span{font-size:36px;color:#ffd65a;text-shadow:0 0 16px rgba(255,214,90,.8);animation:gumboStarPulse 2.4s ease-in-out infinite;}
+.gumbo-ad-empty strong{font:800 clamp(16px,3vw,23px)/1.2 Manrope,sans-serif;}
+.gumbo-ad-empty small{color:#91b5d8;font-size:12px;}
+.gumbo-ad-tv-bottom{justify-content:space-between;padding:11px 8px 3px 8px;letter-spacing:.2em;}
+.gumbo-ad-speaker{letter-spacing:3px;color:#35658e;}
+.gumbo-ads-caption{margin:0;color:#91b5d8;text-align:center;font-size:13px;}
+@keyframes gumboStarPulse{0%,100%{transform:scale(.94);opacity:.72}50%{transform:scale(1.08);opacity:1}}
+/* superfícies do catálogo, FAQ, suporte e avaliações */
+.catalog-section,.reviews-section,.support-section,.faq-section,.terms-card,.cart-panel,.modal-card{color:#eaf5ff!important;}
+.catalog-section .product-card,.product-card,.reviews-grid .review-card,.faq-list details,.support-card{background:linear-gradient(145deg,rgba(8,26,50,.96),rgba(3,13,29,.96))!important;border:1px solid rgba(55,157,255,.38)!important;box-shadow:0 0 0 1px rgba(46,132,255,.08),0 12px 32px rgba(0,0,0,.22),0 0 18px rgba(24,124,255,.08)!important;}
+.primary-button,.hero-link,.catalog-tools button,.small-button{background:linear-gradient(135deg,#0757a7,#087fc7)!important;border:1px solid rgba(99,194,255,.62)!important;color:#fff!important;box-shadow:0 0 18px rgba(17,132,255,.18)!important;}
+input,select,textarea,.search-box{background:rgba(2,12,28,.9)!important;border-color:rgba(65,158,255,.36)!important;color:#f1f8ff!important;}
+.eyebrow{color:#75caff!important;}
+.faq-list summary,.faq-list p,.section-heading p,.support-card p{color:#c0d8ef!important;}
+/* Admin — seção de anúncios */
+.gumbo-ads-admin-box{margin-bottom:18px;}
+.gumbo-ads-admin-box .form-field{display:grid;gap:7px;margin:14px 0;color:#e9f6ff;}
+.gumbo-ads-admin-box input{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(65,158,255,.36);}
+.ad-upload-progress{height:6px;border-radius:99px;background:#102746;overflow:hidden;margin-top:12px;}
+.ad-upload-progress span{display:block;width:35%;height:100%;background:#38aaff;box-shadow:0 0 12px #38aaff;}
+.admin-ads-list{display:grid;gap:12px;margin-top:16px;}
+.admin-ad-item{display:grid;grid-template-columns:minmax(130px,220px) 1fr;gap:14px;padding:12px;border:1px solid rgba(65,158,255,.3);border-radius:15px;background:rgba(3,15,33,.72);}
+.admin-ad-preview video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:9px;}
+.admin-ad-info{display:flex;flex-direction:column;gap:8px;min-width:0;color:#edf7ff;}
+.admin-ad-info small{color:#91b5d8;}
+.admin-ad-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;}
+.admin-ad-actions .danger-button{background:#54212b!important;border-color:#a84d5b!important;}
+@media(max-width:620px){.gumbo-ads-section{width:calc(100% - 22px);margin:20px auto 34px}.gumbo-ad-tv{padding:8px;border-radius:18px}.gumbo-ad-tv-top{font-size:8px}.admin-ad-item{grid-template-columns:1fr}.admin-ad-preview{max-width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.gumbo-ad-empty>span{animation:none}}

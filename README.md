@@ -47,3 +47,10 @@ v1122: correção da fila de entrega. A posição agora considera somente pedido
 
 
 v1124: fila de entrega corrigida para contar somente payment_confirmed/awaiting_delivery; pedidos atuais em awaiting_payment/awaiting_verification recebem a posição relativa sem contar pedidos abandonados. Rolagem interna do catálogo agora exige ponteiro de desktop (hover/fine), evitando barra interna em celular. Execute supabase_v1124_queue_fix.sql no Supabase antes de testar.
+
+
+## Gumbo Store V7 — anúncios em vídeo
+
+Para ativar o novo gerenciador de anúncios, execute uma única vez `supabase_gumbo_ads_setup.sql` no SQL Editor do projeto Supabase da loja. O painel administrativo terá a opção **Anúncios**, onde é possível enviar, pausar/ativar e excluir vídeos. Os arquivos ficam no bucket `store-ads`, sem necessidade de gerar outro ZIP para trocar anúncios. O upload aceita MP4, WebM e MOV até 100 MB. A política de escrita exige sessão autenticada e `public.is_admin()`.
+
+Publique todos os arquivos desta versão no GitHub Pages após executar o SQL. Consulte `NOTAS-v7-reforma-visual-anuncios.txt` para o checklist.

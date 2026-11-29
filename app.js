@@ -1261,6 +1261,7 @@ function setupEvents() {
   $("#terms-backdrop")?.addEventListener("click", () => closePanel($("#terms-modal")));
   $$('[data-open-terms]').forEach(b => b.addEventListener("click", openTerms));
   $("#menu-toggle")?.addEventListener("click", () => { const nav=$("#mobile-nav"); const open=nav?.classList.toggle("open"); $("#menu-toggle")?.setAttribute("aria-expanded", String(Boolean(open))); });
+  $$("#mobile-nav a").forEach(link => link.addEventListener("click", () => { $("#mobile-nav")?.classList.remove("open"); $("#menu-toggle")?.setAttribute("aria-expanded", "false"); }));
   $("#search-input")?.addEventListener("input", e => { currentSearch=normalizeText(e.target.value); renderCatalog(); });
   $("#sort-select")?.addEventListener("change", e => { currentSort=e.target.value; renderCatalog(); });
   $("#clear-search-button")?.addEventListener("click", resetCatalogFilters);
@@ -1312,7 +1313,50 @@ async function initialize() {
   restoreGuestOrderStatus();
   renderFavoritesPanel();
   await loadPublicReviews();
+  await loadGumboAds();
   window.setInterval(loadPublicReviews, 30000);
+  window.setInterval(loadGumboAds, 60000);
 }
 
 initialize().catch(error => console.error("Erro durante a inicialização da Thoune Store:", error));
+
+/* Gumbo Store — anúncios dinâmicos gerenciados pelo painel administrativo. */
+async function loadGumboAds() {
+  const video = document.querySelector("#gumbo-ad-video");
+  const empty = document.querySelector("#gumbo-ad-empty");
+  if (!video || !empty) return;
+  try {
+    const { data, error } = await supabaseClient
+      .from("store_ads")
+      .select("id,title,public_url,sort_order")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    const ads = Array.isArray(data) ? data.filter(ad => ad.public_url) : [];
+    if (!ads.length) {
+      video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true; empty.hidden = false;
+      return;
+    }
+    let current = 0;
+    const playAd = (index, autoplay = false) => {
+      current = (index + ads.length) % ads.length;
+      const nextUrl = ads[current].public_url;
+      if (video.dataset.adUrl !== nextUrl) {
+        video.dataset.adUrl = nextUrl;
+        video.src = nextUrl;
+        video.load();
+      }
+      video.setAttribute("aria-label", ads[current].title || "Anúncio da Gumbo Store");
+      video.hidden = false; empty.hidden = true;
+      if (autoplay) video.play().catch(() => {});
+    };
+    video.onended = () => { if (ads.length > 1) playAd(current + 1, true); };
+    playAd(0, false);
+  } catch (error) {
+    console.warn("Não foi possível carregar os anúncios da Gumbo Store:", error);
+    video.hidden = true; empty.hidden = false;
+    const note = empty.querySelector("small");
+    if (note) note.textContent = "Os anúncios estarão disponíveis após a configuração do armazenamento.";
+  }
+}

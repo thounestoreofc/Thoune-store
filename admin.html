@@ -709,7 +709,7 @@
         </p>
 
         <h1>
-          Thoune Store ADM
+          Gumbo Store ADM
         </h1>
 
         <p>
@@ -771,9 +771,12 @@
 
         <button class="admin-option" id="reviews-option">
           <strong>⭐ Avaliações</strong>
-          <p>
-            Moderar avaliações enviadas pelos clientes.
-          </p>
+          <p>Moderar avaliações enviadas pelos clientes.</p>
+        </button>
+
+        <button class="admin-option" id="ads-option">
+          <strong>🎬 Anúncios</strong>
+          <p>Enviar vídeos, ativar, organizar e remover anúncios exibidos na loja.</p>
         </button>
 
       </div>
@@ -1208,6 +1211,27 @@
     </div>
 
 
+    <!-- ANÚNCIOS -->
+    <div id="ads-section" class="hidden">
+      <div class="section-header"><div>
+        <button class="back-admin" id="back-ads-dashboard">← Voltar ao painel</button>
+        <p class="eyebrow" style="margin-top:18px">CONTEÚDO DA LOJA</p>
+        <h2>🎬 Anúncios em vídeo</h2>
+        <p>Envie vídeos por aqui. Depois de salvar, eles aparecem no painel de anúncios da página inicial, sem precisar publicar outro ZIP.</p>
+      </div></div>
+      <div class="settings-box gumbo-ads-admin-box">
+        <h3>Adicionar vídeo</h3>
+        <p class="setting-description">Formatos aceitos: MP4, WebM e MOV. Recomendado: MP4 em formato horizontal (16:9), até 100 MB por vídeo.</p>
+        <label class="form-field" for="ad-video-file"><span>Arquivo de vídeo</span><input id="ad-video-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"></label>
+        <label class="form-field" for="ad-video-title"><span>Nome do anúncio (opcional)</span><input id="ad-video-title" type="text" maxlength="80" placeholder="Ex.: Novas marretas disponíveis"></label>
+        <div class="admin-form-actions"><button class="primary-button" id="upload-ad-button" type="button">Enviar vídeo</button><span id="ad-upload-status" class="message" aria-live="polite"></span></div>
+        <div class="ad-upload-progress" id="ad-upload-progress" hidden><span></span></div>
+      </div>
+      <div class="settings-box"><div class="settings-status"><div><h3>Vídeos cadastrados</h3><p class="setting-description">Ative os vídeos que devem aparecer na loja. Quando houver mais de um, eles serão exibidos em sequência.</p></div><button class="small-button" id="refresh-ads-button" type="button">↻ Atualizar</button></div>
+        <div id="admin-ads-list" class="admin-ads-list"><p>Carregando anúncios...</p></div>
+      </div>
+    </div>
+
     <!-- ATENDIMENTO -->
     <div id="service-section" class="hidden">
 
@@ -1234,7 +1258,7 @@
           </h2>
 
           <p>
-            Controle o status de atendimento da Thoune Store.
+            Controle o status de atendimento da Gumbo Store.
           </p>
 
         </div>
@@ -1717,7 +1741,9 @@ const sections = {
     document.querySelector("#delivery-section"),
 
   reviews:
-    document.querySelector("#reviews-section")
+    document.querySelector("#reviews-section"),
+  ads:
+    document.querySelector("#ads-section")
 };
 
 
@@ -1843,6 +1869,76 @@ adminLoginForm?.addEventListener("submit", async (event) => {
 });
 
 
+
+
+/* =========================================================
+   ANÚNCIOS EM VÍDEO — Storage + tabela store_ads
+========================================================= */
+const AD_BUCKET = "store-ads";
+const AD_MAX_BYTES = 100 * 1024 * 1024;
+function setAdMessage(message, type = "") {
+  const el = document.querySelector("#ad-upload-status");
+  if (!el) return;
+  el.textContent = message;
+  el.className = `message ${type}`;
+}
+async function loadAdminAds() {
+  const list = document.querySelector("#admin-ads-list");
+  if (!list) return;
+  list.innerHTML = "<p>Carregando anúncios...</p>";
+  const { data, error } = await supabaseClient.from("store_ads").select("id,title,file_path,public_url,is_active,sort_order,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: false });
+  if (error) {
+    list.innerHTML = `<p class="message error">Não foi possível carregar os anúncios. Confira se executou o arquivo SQL de configuração de anúncios. (${escapeAdminText(error.message)})</p>`;
+    return;
+  }
+  if (!data?.length) { list.innerHTML = "<p>Nenhum vídeo cadastrado ainda.</p>"; return; }
+  list.innerHTML = data.map(ad => `<article class="admin-ad-item" data-ad-id="${escapeAdminText(ad.id)}"><div class="admin-ad-preview"><video src="${escapeAdminText(ad.public_url)}" controls preload="metadata" playsinline></video></div><div class="admin-ad-info"><strong>${escapeAdminText(ad.title || "Anúncio sem título")}</strong><small>${ad.is_active ? "Ativo na loja" : "Pausado"} · ${new Date(ad.created_at).toLocaleDateString("pt-BR")}</small><div class="admin-ad-actions"><button type="button" class="small-button" data-ad-toggle="${escapeAdminText(ad.id)}">${ad.is_active ? "Pausar" : "Ativar"}</button><button type="button" class="small-button danger-button" data-ad-delete="${escapeAdminText(ad.id)}">Excluir</button></div></div></article>`).join("");
+  list.querySelectorAll("[data-ad-toggle]").forEach(btn => btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    const item = data.find(x => String(x.id) === btn.dataset.adToggle);
+    const { error } = await supabaseClient.from("store_ads").update({ is_active: !item.is_active }).eq("id", item.id);
+    if (error) alert("Não foi possível alterar o anúncio: " + error.message); else await loadAdminAds();
+  }));
+  list.querySelectorAll("[data-ad-delete]").forEach(btn => btn.addEventListener("click", async () => {
+    const item = data.find(x => String(x.id) === btn.dataset.adDelete);
+    if (!item || !confirm("Excluir este vídeo permanentemente?")) return;
+    btn.disabled = true;
+    const { error: rowError } = await supabaseClient.from("store_ads").delete().eq("id", item.id);
+    if (rowError) { alert("Não foi possível excluir: " + rowError.message); btn.disabled = false; return; }
+    const { error: fileError } = await supabaseClient.storage.from(AD_BUCKET).remove([item.file_path]);
+    if (fileError) console.warn("Registro excluído, mas o arquivo pode precisar de remoção manual:", fileError.message);
+    await loadAdminAds();
+  }));
+}
+function escapeAdminText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+async function uploadAdminAd() {
+  const fileInput = document.querySelector("#ad-video-file");
+  const titleInput = document.querySelector("#ad-video-title");
+  const button = document.querySelector("#upload-ad-button");
+  const file = fileInput?.files?.[0];
+  if (!file) return setAdMessage("Selecione um vídeo antes de enviar.", "error");
+  const allowed = ["video/mp4", "video/webm", "video/quicktime"];
+  if (!allowed.includes(file.type) && !/\.(mp4|webm|mov)$/i.test(file.name)) return setAdMessage("Formato não aceito. Use MP4, WebM ou MOV.", "error");
+  if (file.size > AD_MAX_BYTES) return setAdMessage("O vídeo ultrapassa o limite de 100 MB.", "error");
+  button.disabled = true; button.textContent = "Enviando..."; setAdMessage("Enviando vídeo para o armazenamento seguro...");
+  const safeName = file.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-90);
+  const path = `${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+  try {
+    const { error: uploadError } = await supabaseClient.storage.from(AD_BUCKET).upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type || "video/mp4" });
+    if (uploadError) throw uploadError;
+    const { data: publicData } = supabaseClient.storage.from(AD_BUCKET).getPublicUrl(path);
+    const { error: insertError } = await supabaseClient.from("store_ads").insert({ title: titleInput.value.trim() || file.name, file_path: path, public_url: publicData.publicUrl, is_active: true });
+    if (insertError) { await supabaseClient.storage.from(AD_BUCKET).remove([path]); throw insertError; }
+    setAdMessage("Vídeo enviado! Ele já pode aparecer na loja.", "success");
+    fileInput.value = ""; titleInput.value = ""; await loadAdminAds();
+  } catch (error) {
+    console.error("Falha ao enviar anúncio:", error);
+    const detail = error?.message || "Erro desconhecido";
+    setAdMessage(`Não foi possível enviar. Confira o SQL e as permissões do Storage. ${detail}`, "error");
+  } finally { button.disabled = false; button.textContent = "Enviar vídeo"; }
+}
 
 /* =========================================================
    NAVEGAÇÃO
@@ -1975,6 +2071,14 @@ document
     }
   );
 
+const adsOption = document.querySelector("#ads-option");
+adsOption?.addEventListener("click", async () => {
+  showSection("ads");
+  await loadAdminAds();
+});
+document.querySelector("#back-ads-dashboard")?.addEventListener("click", showDashboard);
+document.querySelector("#refresh-ads-button")?.addEventListener("click", loadAdminAds);
+document.querySelector("#upload-ad-button")?.addEventListener("click", uploadAdminAd);
 
 [
   "#back-products-dashboard",
