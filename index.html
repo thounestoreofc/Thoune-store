@@ -96,15 +96,17 @@
 <body>
 
   <!-- Abertura de boas-vindas Thoune Store -->
-  <div id="thoune-welcome" class="thoune-welcome" role="status" aria-label="Bem-vindo à Thoune Store">
-    <div class="welcome-bubbles" aria-hidden="true">
-      <span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span><span>🦇</span>
+  <div id="thoune-welcome" class="thoune-welcome" role="status" aria-label="Bem-vindo à Gumbo Store">
+    <div class="welcome-bubbles welcome-stars" aria-hidden="true">
+      <span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span><span>·</span>
+      <span>✧</span><span>✦</span><span>·</span><span>✧</span><span>✦</span><span>✧</span>
+      <span>✦</span><span>·</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span>
     </div>
     <div class="welcome-content">
       <div class="welcome-mark welcome-logo-mark"><img src="gumbo-perfil.webp" alt="Foto de perfil da Gumbo Store com o mascote azul"></div>
       <p class="welcome-kicker">FLEE THE FACILITY</p>
-      <h1>Thoune <span>Store</span></h1>
-      <p class="welcome-subtitle" id="welcome-subtitle" aria-live="polite">Sua coleção se completa aqui.</p>
+      <h1>Gumbo <span>Store</span></h1>
+      <p class="welcome-subtitle" id="welcome-subtitle" aria-live="polite">Encontre a marreta que combina com você.</p>
       <div class="welcome-loader"><span></span></div>
       <button id="welcome-skip" type="button">Entrar na loja <span aria-hidden="true">→</span></button>
     </div>
@@ -154,18 +156,18 @@
     <a
       class="brand"
       href="#inicio"
-      aria-label="Thoune Store - início"
+      aria-label="Gumbo Store - início"
     >
 
       <span class="brand-mark">
         <img
-          src="snoopy-banner.jpg"
-          alt="Snoopy da identidade da Thoune Store"
+          src="gumbo-logo.webp"
+          alt="Logo da Gumbo Store"
         >
       </span>
 
       <span class="brand-text">
-        <strong>Thoune Store</strong>
+        <strong>Gumbo Store</strong>
         <small>Flee the Facility</small>
       </span>
 
@@ -1416,10 +1418,10 @@
       closed = true;
       screen.classList.add('welcome-exit');
       window.setTimeout(() => screen.remove(), 650);
-      try { sessionStorage.setItem('thoune-welcome-v1090', '1'); } catch (_) {}
+      try { sessionStorage.setItem('gumbo-welcome-v1', '1'); } catch (_) {}
     };
     let seen = false;
-    try { seen = sessionStorage.getItem('thoune-welcome-v1090') === '1'; } catch (_) {}
+    try { seen = sessionStorage.getItem('gumbo-welcome-v1') === '1'; } catch (_) {}
     if (seen) { screen.remove(); return; }
     const skip = document.getElementById('welcome-skip');
     if (skip) skip.addEventListener('click', close);
@@ -1428,7 +1430,7 @@
       'Sua coleção se completa aqui.',
       'Encontre a marreta que combina com você.',
       'Sua próxima raridade pode estar aqui.',
-      'Seu estilo. Sua coleção. Sua Thoune Store.',
+      'Seu estilo. Sua coleção. Sua Gumbo Store.',
       'Cada marreta conta uma história.'
     ];
     if (subtitle) {

@@ -9451,3 +9451,154 @@ svg.thoune-bat,
 }
 @keyframes thoune-atualizacao-chroma{0%{background-position:0% 50%;filter:hue-rotate(0deg)}50%{background-position:150% 50%;filter:hue-rotate(90deg)}100%{background-position:300% 50%;filter:hue-rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#product-grid .rarity-atualizacao{animation:none!important;background-position:50% 0!important}}
+
+
+/* =========================================================
+   GUMBO STORE — NOVA ABERTURA ESTRELADA (v1)
+   ========================================================= */
+.thoune-welcome{
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(12,54,105,.20), rgba(2,8,25,.56) 72%),
+    url('./gumbo-estrelas.webp') center center / cover no-repeat,
+    #030817 !important;
+  color:#f4faff !important;
+  isolation:isolate;
+}
+.thoune-welcome::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(2,8,24,.20),rgba(2,12,34,.52));
+}
+.thoune-welcome .welcome-content{
+  position:relative;
+  z-index:2;
+  width:min(100%,520px);
+  padding:clamp(26px,5vw,40px);
+  border:1px solid rgba(86,177,255,.68) !important;
+  border-radius:30px;
+  background:linear-gradient(145deg,rgba(3,20,49,.88),rgba(5,39,78,.82)) !important;
+  box-shadow:
+    0 0 0 1px rgba(42,135,226,.18),
+    0 0 28px rgba(30,132,232,.28),
+    0 24px 80px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(202,235,255,.12) !important;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.thoune-welcome .welcome-mark{
+  width:142px !important;
+  height:142px !important;
+  margin:0 auto 24px !important;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:2px solid #65c5ff !important;
+  border-radius:25px !important;
+  background:#061a36 !important;
+  box-shadow:0 0 0 5px rgba(61,157,239,.12),0 0 32px rgba(58,168,255,.48) !important;
+}
+.thoune-welcome .welcome-mark img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center center;
+  border-radius:inherit;
+}
+.thoune-welcome .welcome-kicker{
+  color:#8ed3ff !important;
+  letter-spacing:.34em;
+  text-shadow:0 0 14px rgba(75,174,255,.36);
+}
+.thoune-welcome .welcome-content h1{
+  color:#f7fbff !important;
+  text-shadow:0 3px 20px rgba(0,0,0,.28);
+}
+.thoune-welcome .welcome-content h1 span{
+  color:#62bdff !important;
+  text-shadow:0 0 20px rgba(65,165,255,.28);
+}
+.thoune-welcome .welcome-subtitle{
+  color:#d6eaff !important;
+}
+.thoune-welcome .welcome-loader{
+  background:rgba(104,174,232,.20) !important;
+}
+.thoune-welcome .welcome-loader span{
+  background:linear-gradient(90deg,#1677d2,#8bd8ff) !important;
+  box-shadow:0 0 15px rgba(80,177,255,.75) !important;
+}
+.thoune-welcome #welcome-skip{
+  min-width:min(260px,85%);
+  padding:15px 28px;
+  border:1px solid rgba(129,207,255,.85) !important;
+  border-radius:999px;
+  color:#f6fbff !important;
+  background:linear-gradient(110deg,#074b91,#087bc8 55%,#125ba8) !important;
+  box-shadow:0 8px 28px rgba(0,91,178,.34),inset 0 1px 0 rgba(255,255,255,.18) !important;
+  transition:transform .22s ease,filter .22s ease,box-shadow .22s ease;
+}
+.thoune-welcome #welcome-skip:hover{
+  transform:translateY(-2px);
+  filter:brightness(1.12);
+  box-shadow:0 12px 34px rgba(0,125,220,.48),0 0 20px rgba(82,184,255,.24) !important;
+}
+.thoune-welcome #welcome-skip span{color:#b9e6ff !important}
+.thoune-welcome .welcome-stars{
+  position:absolute;
+  z-index:1;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+.thoune-welcome .welcome-stars span{
+  position:absolute;
+  top:-12vh;
+  left:var(--star-left,10%);
+  bottom:auto;
+  width:auto;
+  height:auto;
+  color:#d9f1ff !important;
+  font-size:var(--star-size,16px);
+  line-height:1;
+  opacity:0;
+  filter:drop-shadow(0 0 7px rgba(120,201,255,.95));
+  animation:gumboStarFall var(--star-duration,9s) linear var(--star-delay,0s) infinite !important;
+}
+.thoune-welcome .welcome-stars span:nth-child(1){--star-left:4%;--star-size:13px;--star-duration:9s;--star-delay:-2s}
+.thoune-welcome .welcome-stars span:nth-child(2){--star-left:11%;--star-size:19px;--star-duration:12s;--star-delay:-8s}
+.thoune-welcome .welcome-stars span:nth-child(3){--star-left:18%;--star-size:10px;--star-duration:8s;--star-delay:-4s}
+.thoune-welcome .welcome-stars span:nth-child(4){--star-left:26%;--star-size:15px;--star-duration:11s;--star-delay:-6s}
+.thoune-welcome .welcome-stars span:nth-child(5){--star-left:34%;--star-size:12px;--star-duration:10s;--star-delay:-1s}
+.thoune-welcome .welcome-stars span:nth-child(6){--star-left:42%;--star-size:9px;--star-duration:7s;--star-delay:-5s}
+.thoune-welcome .welcome-stars span:nth-child(7){--star-left:50%;--star-size:17px;--star-duration:12s;--star-delay:-9s}
+.thoune-welcome .welcome-stars span:nth-child(8){--star-left:58%;--star-size:12px;--star-duration:9s;--star-delay:-3s}
+.thoune-welcome .welcome-stars span:nth-child(9){--star-left:66%;--star-size:9px;--star-duration:8s;--star-delay:-7s}
+.thoune-welcome .welcome-stars span:nth-child(10){--star-left:73%;--star-size:18px;--star-duration:11s;--star-delay:-2s}
+.thoune-welcome .welcome-stars span:nth-child(11){--star-left:81%;--star-size:12px;--star-duration:9s;--star-delay:-6s}
+.thoune-welcome .welcome-stars span:nth-child(12){--star-left:89%;--star-size:16px;--star-duration:12s;--star-delay:-4s}
+.thoune-welcome .welcome-stars span:nth-child(13){--star-left:96%;--star-size:11px;--star-duration:8s;--star-delay:-1s}
+.thoune-welcome .welcome-stars span:nth-child(14){--star-left:22%;--star-size:8px;--star-duration:13s;--star-delay:-10s}
+.thoune-welcome .welcome-stars span:nth-child(15){--star-left:39%;--star-size:14px;--star-duration:10s;--star-delay:-7s}
+.thoune-welcome .welcome-stars span:nth-child(16){--star-left:62%;--star-size:10px;--star-duration:8s;--star-delay:-3s}
+.thoune-welcome .welcome-stars span:nth-child(17){--star-left:78%;--star-size:13px;--star-duration:12s;--star-delay:-9s}
+.thoune-welcome .welcome-stars span:nth-child(18){--star-left:93%;--star-size:9px;--star-duration:9s;--star-delay:-5s}
+@keyframes gumboStarFall{
+  0%{transform:translate3d(0,-5vh,0) rotate(0deg);opacity:0}
+  12%{opacity:.95}
+  82%{opacity:.8}
+  100%{transform:translate3d(24px,115vh,0) rotate(220deg);opacity:0}
+}
+@media(max-width:600px){
+  .thoune-welcome{padding:18px !important}
+  .thoune-welcome .welcome-content{width:min(100%,440px);padding:26px 20px;border-radius:26px}
+  .thoune-welcome .welcome-mark{width:132px !important;height:132px !important;margin-bottom:20px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .thoune-welcome .welcome-stars span{animation:none !important;opacity:.55}
+  .thoune-welcome #welcome-skip{transition:none}
+}
