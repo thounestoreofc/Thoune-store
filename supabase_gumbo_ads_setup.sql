@@ -15,6 +15,10 @@ create table if not exists public.store_ads (
 
 alter table public.store_ads enable row level security;
 
+-- Permissões explícitas para a vitrine consultar os anúncios ativos.
+grant usage on schema public to anon, authenticated;
+grant select on table public.store_ads to anon, authenticated;
+
 drop policy if exists "Public can read active Gumbo ads" on public.store_ads;
 create policy "Public can read active Gumbo ads"
   on public.store_ads for select

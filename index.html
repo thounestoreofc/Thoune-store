@@ -1175,8 +1175,11 @@
     }, { once: true });
     const markStoreEntered = () => {
       window.__GUMBO_STORE_ENTERED__ = true;
-      try { localStorage.setItem('gumbo-store-entered-v1', '1'); } catch (_) {}
+      // A entrada vale apenas para esta aba/sessão: persiste ao atualizar,
+      // mas uma nova visita em outra sessão volta a mostrar a abertura.
       try { sessionStorage.setItem('gumbo-welcome-v1', '1'); } catch (_) {}
+      // Remove a marcação permanente antiga da V17, que escondia a abertura para sempre.
+      try { localStorage.removeItem('gumbo-store-entered-v1'); } catch (_) {}
       window.dispatchEvent(new Event('gumbo:store-entered'));
     };
     const close = () => {
@@ -1188,8 +1191,9 @@
     };
     let seen = false;
     try {
-      seen = localStorage.getItem('gumbo-store-entered-v1') === '1'
-        || sessionStorage.getItem('gumbo-welcome-v1') === '1';
+      seen = sessionStorage.getItem('gumbo-welcome-v1') === '1';
+      // Limpa o sinal permanente legado da V17 para não bloquear novas visitas.
+      localStorage.removeItem('gumbo-store-entered-v1');
     } catch (_) {}
     if (seen) {
       // Depois da primeira entrada, atualizações abrem diretamente a loja.
