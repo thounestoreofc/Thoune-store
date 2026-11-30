@@ -214,22 +214,24 @@ function getProductPrice(product) {
 async function loadProducts() {
   setHidden($("#catalog-loading"), false);
   setHidden($("#empty-state"), true);
-  const { data, error } = await supabaseClient
-    .from("products")
-    .select("*")
-    .eq("active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-  setHidden($("#catalog-loading"), true);
-  if (error) {
+  try {
+    const { data, error } = await supabaseClient
+      .from("products")
+      .select("*")
+      .eq("active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+    if (error) throw error;
+    products = Array.isArray(data) ? data : [];
+    renderCatalog();
+  } catch (error) {
     console.error("Erro ao carregar produtos:", error);
     products = [];
-    if ($("#catalog-count")) $("#catalog-count").textContent = "Não foi possível carregar o catálogo.";
+    if ($("#catalog-count")) $("#catalog-count").textContent = "Não foi possível carregar o catálogo. Tente atualizar a página.";
     setHidden($("#empty-state"), false);
-    return;
+  } finally {
+    setHidden($("#catalog-loading"), true);
   }
-  products = Array.isArray(data) ? data : [];
-  renderCatalog();
 }
 
 function getFilteredProducts() {
@@ -553,10 +555,9 @@ function renderGuestPixPanel(orderId, total, queuePosition = null) {
       <p>Faça <strong>um único Pix</strong> no valor exato abaixo. Depois, envie o comprovante e toque em “Já fiz o Pix”.</p>
       ${Number.isFinite(queuePosition) && queuePosition > 0 ? `<div class="checkout-queue-preview confirmed"><strong>📋 Sua posição atual na fila: <span>#${queuePosition}</span></strong><small>Esta posição pode mudar enquanto você realiza o pagamento.</small></div>` : ""}
       <div class="checkout-total" style="margin:18px 0;"><span>Total do pedido</span><strong>${money(total)}</strong></div>
-      <div class="pix-visual pix-gumbo-frame" aria-label="QR Code Pix decorado com Gumball e Darwin">
-        <img src="pix-gumball-side.png" alt="" class="pix-side-character pix-side-gumball" aria-hidden="true">
+      <div class="pix-visual pix-gumbo-frame" aria-label="QR Code Pix com Darwin ao lado">
         <div class="pix-qr-shell"><img src="pix-qr.png" alt="QR Code para pagamento via Pix" class="pix-qr" width="260" height="260"></div>
-        <img src="pix-darwin-side.png" alt="" class="pix-side-character pix-side-darwin" aria-hidden="true">
+        <img src="pix-darwin-side.png" alt="Darwin, personagem decorativo ao lado do QR Code" class="pix-side-character pix-side-darwin">
       </div>
       <div class="pix-key-box"><span class="pix-key-label">Chave Pix</span><div class="pix-key-row"><strong class="pix-key-value">${escapeHtml(storeSettings.pix_key || "Pix indisponível")}</strong><button type="button" class="secondary-button" id="copy-pix-key-success">▤ Copiar</button></div></div>
       <div class="proof-upload-box" style="text-align:left;margin:16px 0;">
@@ -783,10 +784,9 @@ function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi
         <summary>💳 Como realizar o pagamento? <span>Saiba mais</span></summary>
         <p>Confira o valor e use a chave ou o QR Code abaixo para realizar o pagamento.</p>
       </details>
-      <div class="pix-visual pix-gumbo-frame" aria-label="QR Code Pix decorado com Gumball e Darwin">
-        <img src="pix-gumball-side.png" alt="" class="pix-side-character pix-side-gumball" aria-hidden="true">
+      <div class="pix-visual pix-gumbo-frame" aria-label="QR Code Pix com Darwin ao lado">
         <div class="pix-qr-shell"><img src="pix-qr.png" alt="QR Code para pagamento via Pix" class="pix-qr" width="260" height="260"></div>
-        <img src="pix-darwin-side.png" alt="" class="pix-side-character pix-side-darwin" aria-hidden="true">
+        <img src="pix-darwin-side.png" alt="Darwin, personagem decorativo ao lado do QR Code" class="pix-side-character pix-side-darwin">
       </div>
       <div class="pix-key-box"><span class="pix-key-label">Chave Pix</span><div class="pix-key-row"><strong class="pix-key-value">${escapeHtml(storeSettings.pix_key || "Pix indisponível")}</strong><button type="button" class="secondary-button" id="copy-pix-key-rejected">▤ Copiar</button></div></div>
       <div class="proof-upload-box" style="text-align:left;margin:16px 0;">
@@ -1387,6 +1387,24 @@ function updateWelcomeLoading(percent, label) {
   }));
 }
 
+async function runStartupTask(label, task, timeoutMs = 9000) {
+  let timeoutId;
+  try {
+    await Promise.race([
+      Promise.resolve().then(task),
+      new Promise((_, reject) => {
+        timeoutId = window.setTimeout(() => reject(new Error(`Tempo limite ao ${label}.`)), timeoutMs);
+      })
+    ]);
+    return true;
+  } catch (error) {
+    console.warn(`A etapa de inicialização (${label}) falhou; a loja continuará carregando:`, error);
+    return false;
+  } finally {
+    if (timeoutId) window.clearTimeout(timeoutId);
+  }
+}
+
 async function initialize() {
   try {
     updateWelcomeLoading(4, "PREPARANDO A GUMBO STORE...");
@@ -1396,36 +1414,38 @@ async function initialize() {
     syncCartUI();
 
     updateWelcomeLoading(16, "CONECTANDO À LOJA...");
-    await loadStoreSettings();
-    window.setInterval(loadStoreSettings, 20000);
+    await runStartupTask("conectar às configurações", loadStoreSettings);
+    window.setInterval(() => { runStartupTask("atualizar configurações", loadStoreSettings, 7000); }, 20000);
 
     updateWelcomeLoading(38, "CARREGANDO CATÁLOGO...");
-    await loadProducts();
+    await runStartupTask("carregar o catálogo", loadProducts, 12000);
 
     updateWelcomeLoading(57, "PREPARANDO SEU CARRINHO...");
     restoreGuestOrderStatus();
     renderFavoritesPanel();
 
     updateWelcomeLoading(73, "CARREGANDO AVALIAÇÕES...");
-    await loadPublicReviews();
+    await runStartupTask("carregar avaliações", loadPublicReviews, 7000);
 
     updateWelcomeLoading(90, "CARREGANDO ANÚNCIOS...");
-    await loadGumboAds();
+    await runStartupTask("carregar anúncios", loadGumboAds, 7000);
 
-    window.setInterval(loadPublicReviews, 30000);
-    window.setInterval(loadGumboAds, 30000);
+    window.setInterval(() => { runStartupTask("atualizar avaliações", loadPublicReviews, 7000); }, 30000);
+    window.setInterval(() => { runStartupTask("atualizar anúncios", loadGumboAds, 7000); }, 30000);
     if (!window.__gumboAdsRealtimeBound) {
       window.__gumboAdsRealtimeBound = true;
-      supabaseClient.channel("gumbo-store-ads-live")
-        .on("postgres_changes", { event: "*", schema: "public", table: "store_ads" }, () => {
-          window.setTimeout(loadGumboAds, 350);
-        })
-        .subscribe();
+      try {
+        supabaseClient.channel("gumbo-store-ads-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: "store_ads" }, () => {
+            window.setTimeout(() => { runStartupTask("atualizar anúncio", loadGumboAds, 7000); }, 350);
+          })
+          .subscribe();
+      } catch (error) { console.warn("Atualização automática de anúncios indisponível:", error); }
     }
     updateWelcomeLoading(100, "LOJA PRONTA!");
     window.dispatchEvent(new Event("gumbo:store-ready"));
   } catch (error) {
-    console.error("Erro durante a inicialização da Gumbo Store:", error);
+    console.error("Erro crítico durante a inicialização da Gumbo Store:", error);
     window.dispatchEvent(new Event("gumbo:store-load-error"));
   }
 }

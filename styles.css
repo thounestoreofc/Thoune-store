@@ -10753,3 +10753,48 @@ body.purchase-flow-lock #gumbo-ad-screen { pointer-events:none !important; }
   display:none !important;
   background:none !important;
 }
+
+
+/* GUMBO v23 — Darwin ao lado do QR; sem sobreposição de personagens. */
+#checkout-section .pix-gumbo-frame {
+  display:flex !important; flex-direction:row !important; align-items:center !important;
+  justify-content:center !important; gap:1.5% !important; width:min(100%,430px) !important;
+  aspect-ratio:1 / 1 !important; margin:22px auto 28px !important; padding:0 1% !important;
+  background:none !important; overflow:visible !important; isolation:isolate !important;
+}
+#checkout-section .pix-gumbo-frame .pix-qr-shell {
+  position:relative !important; z-index:2 !important; flex:0 0 54% !important;
+  width:54% !important; aspect-ratio:1 / 1 !important; padding:8px !important;
+  transform:translateX(-3%) !important; border:3px solid #8bc5ff !important;
+  border-radius:25px !important; background:linear-gradient(145deg,#fff,#f2f7ff) !important;
+  box-shadow:0 0 0 4px rgba(91,166,255,.13),0 0 14px rgba(87,166,255,.82),
+    0 0 32px rgba(53,132,255,.55),inset 0 0 0 1px rgba(255,255,255,.95) !important;
+}
+#checkout-section .pix-gumbo-frame .pix-qr {
+  position:static !important; display:block !important; width:100% !important; height:100% !important;
+  max-width:none !important; max-height:none !important; object-fit:contain !important;
+  border:0 !important; outline:0 !important; border-radius:15px !important;
+  background:#fff !important; padding:0 !important; box-shadow:none !important;
+}
+#checkout-section .pix-gumbo-frame .pix-side-character {
+  position:relative !important; inset:auto !important; z-index:1 !important;
+  display:block !important; flex:0 0 35% !important; width:35% !important;
+  height:auto !important; max-height:86% !important; object-fit:contain !important;
+  margin:0 !important; transform:none !important; pointer-events:none !important;
+  filter:drop-shadow(0 7px 9px rgba(0,0,0,.25)) !important;
+}
+#checkout-section .pix-gumbo-frame::after { content:none !important; display:none !important; }
+@media(max-width:600px) {
+  #checkout-section .pix-gumbo-frame { width:min(100%,360px) !important; gap:1% !important; margin:18px auto 24px !important; }
+  #checkout-section .pix-gumbo-frame .pix-qr-shell {
+    flex-basis:54% !important; width:54% !important; padding:6px !important;
+    border-radius:20px !important; border-width:2.5px !important;
+  }
+  #checkout-section .pix-gumbo-frame .pix-qr { border-radius:12px !important; }
+  #checkout-section .pix-gumbo-frame .pix-side-character {
+    flex-basis:35% !important; width:35% !important; max-height:84% !important;
+  }
+}
+
+.welcome-retry-note{margin:12px auto 0;max-width:320px;color:#ffd2b0;font-size:12px;line-height:1.5;text-align:center}
+.welcome-retry-note[hidden]{display:none !important}

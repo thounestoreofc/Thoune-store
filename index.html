@@ -111,6 +111,7 @@
         <span id="welcome-progress-fill"></span>
       </div>
       <button id="welcome-skip" type="button" disabled aria-disabled="true">Preparando loja... <span aria-hidden="true">✦</span></button>
+      <p id="welcome-retry-note" class="welcome-retry-note" hidden>Estamos com dificuldade para carregar alguns dados. Você pode tentar novamente.</p>
     </div>
   </div>
 
@@ -1156,22 +1157,39 @@
       const detail = event.detail || {};
       update(detail.percent, detail.label || 'CARREGANDO LOJA...');
     });
-    window.addEventListener('gumbo:store-ready', () => {
-      update(100, 'LOJA PRONTA!');
-      if (skip) {
-        skip.disabled = false;
-        skip.removeAttribute('aria-disabled');
-        skip.innerHTML = 'Entrar na loja <span aria-hidden="true">→</span>';
-      }
-    }, { once: true });
-    window.addEventListener('gumbo:store-load-error', () => {
-      if (label) label.textContent = 'ERRO AO PREPARAR A LOJA';
+    const retryNote = document.getElementById('welcome-retry-note');
+    const showRetry = (message = 'ERRO AO PREPARAR A LOJA') => {
+      if (label) label.textContent = message;
+      if (retryNote) retryNote.hidden = false;
       if (skip) {
         skip.disabled = false;
         skip.removeAttribute('aria-disabled');
         skip.textContent = 'Tentar novamente';
-        skip.addEventListener('click', () => window.location.reload(), { once: true });
+        skip.dataset.retry = 'true';
+        skip.onclick = () => window.location.reload();
       }
+    };
+    let startupFinished = false;
+    const startupWatchdog = window.setTimeout(() => {
+      if (!startupFinished && !closed) showRetry('A LOJA ESTÁ DEMORANDO PARA CARREGAR');
+    }, 18000);
+    window.addEventListener('gumbo:store-ready', () => {
+      startupFinished = true;
+      window.clearTimeout(startupWatchdog);
+      if (retryNote) retryNote.hidden = true;
+      update(100, 'LOJA PRONTA!');
+      if (skip) {
+        skip.disabled = false;
+        skip.removeAttribute('aria-disabled');
+        skip.onclick = null;
+        skip.dataset.retry = 'false';
+        skip.innerHTML = 'Entrar na loja <span aria-hidden="true">→</span>'; 
+      }
+    }, { once: true });
+    window.addEventListener('gumbo:store-load-error', () => {
+      startupFinished = true;
+      window.clearTimeout(startupWatchdog);
+      showRetry();
     }, { once: true });
     const markStoreEntered = () => {
       window.__GUMBO_STORE_ENTERED__ = true;
@@ -1203,7 +1221,7 @@
     } else {
       window.__GUMBO_STORE_ENTERED__ = false;
     }
-    if (skip) skip.addEventListener('click', close);
+    if (skip) skip.addEventListener('click', () => { if (skip.dataset.retry === 'true') return; close(); });
     const subtitle = document.getElementById('welcome-subtitle');
     const phrases = [
       'Sua coleção se completa aqui.',
