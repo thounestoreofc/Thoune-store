@@ -135,24 +135,24 @@ async function loadStoreSettings() {
 
   storeSettings = { ...storeSettings, online: Boolean(statusData?.online) };
 
-  const { data: optionalSettings, error: optionalError } = await supabaseClient
-    .from("public_store_settings")
-    .select("pix_key, delivery_bot_username, delivery_bot_url, join_open, discount_percent, discount_active, discount_event, updated_at")
-    .eq("id", 1)
-    .maybeSingle();
+  // Dados públicos estritamente necessários ao checkout são entregues por RPC
+  // SECURITY DEFINER, sem liberar SELECT público na tabela administrativa.
+  const { data: checkoutSettings, error: checkoutSettingsError } = await supabaseClient
+    .rpc("get_public_checkout_settings");
 
-  if (optionalError) {
-    console.warn("Algumas configurações opcionais não estão expostas na VIEW pública; o status online/offline foi carregado normalmente:", optionalError.message);
-  } else if (optionalSettings) {
+  if (checkoutSettingsError) {
+    console.warn("Não foi possível carregar as configurações públicas do checkout. Execute o SQL de migração incluído no ZIP:", checkoutSettingsError.message);
+  } else if (checkoutSettings) {
+    const publicSettings = Array.isArray(checkoutSettings) ? checkoutSettings[0] : checkoutSettings;
     storeSettings = {
       ...storeSettings,
-      pix_key: optionalSettings.pix_key || "",
-      delivery_bot_username: optionalSettings.delivery_bot_username || "",
-      delivery_bot_url: optionalSettings.delivery_bot_url || "",
-      join_open: Boolean(optionalSettings.join_open),
-      discount_percent: Number(optionalSettings.discount_percent) || 0,
-      discount_active: Boolean(optionalSettings.discount_active),
-      discount_event: optionalSettings.discount_event || ""
+      pix_key: publicSettings?.pix_key || "",
+      delivery_bot_username: publicSettings?.delivery_bot_username || "",
+      delivery_bot_url: publicSettings?.delivery_bot_url || "",
+      join_open: publicSettings?.join_open !== false,
+      discount_percent: Number(publicSettings?.discount_percent) || 0,
+      discount_active: Boolean(publicSettings?.discount_active),
+      discount_event: publicSettings?.discount_event || ""
     };
   }
 
@@ -379,7 +379,10 @@ function renderCheckout() {
     const original = Number(item.original_price ?? price) || price;
     const hasDiscount = original > price + 0.001;
     const pct = Number(item.discount_percent) || (hasDiscount ? Math.round((1 - price/original)*100) : 0);
-    return `<div class="checkout-item"><span>${escapeHtml(item.name)} ×${qty}${hasDiscount ? `<small class="checkout-discount">-${pct}% OFF</small>` : ""}</span><strong>${hasDiscount ? `<del>${money(original*qty)}</del> ` : ""}${money(price*qty)}</strong></div>`;
+    const image = item.image
+      ? `<img class="checkout-item-image" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy">`
+      : `<span class="checkout-item-image checkout-item-image-fallback" aria-hidden="true">📦</span>`;
+    return `<div class="checkout-item">${image}<div class="checkout-item-main"><strong class="checkout-item-name">${escapeHtml(item.name)}</strong><small>Quantidade: ${qty}${hasDiscount ? ` · -${pct}% OFF` : ""}</small></div><div class="checkout-item-price">${hasDiscount ? `<del>${money(original*qty)}</del>` : ""}<strong>${money(price*qty)}</strong></div></div>`;
   }).join("");
   const total = cart.reduce((sum,item) => sum + (Number(item.price)||0)*(Number(item.qty)||0), 0);
   if ($("#checkout-total")) $("#checkout-total").textContent = money(total);
@@ -526,18 +529,18 @@ function renderGuestPixPanel(orderId, total, queuePosition = null) {
       <div style="font-size:42px;margin-bottom:10px;">💳</div>
       <p class="eyebrow">PAGAMENTO VIA PIX</p>
       <h2 style="margin:8px 0;">Pedido #${escapeHtml(orderShort)}</h2>
-      <div class="manual-delivery-notice" role="alert" style="text-align:left;border:1px solid rgba(255,170,65,.55);background:rgba(255,145,35,.12);border-radius:14px;padding:14px;margin:14px 0;">
-        <strong>⚠️ IMPORTANTE: COMPROVANTE OBRIGATÓRIO</strong>
-        <p style="margin:8px 0 0;">Depois de pagar, salve ou baixe o comprovante do Pix e envie a imagem aqui no site. <strong>Sem o comprovante enviado com sucesso, você não conseguirá solicitar a verificação e a entrega não será realizada.</strong> Não feche esta tela antes de enviar o arquivo.</p>
-      </div>
-      <div class="manual-delivery-notice" role="note" style="text-align:left;border:1px solid rgba(255,100,100,.5);background:rgba(220,50,50,.09);border-radius:14px;padding:14px;margin:14px 0;">
-        <strong>💸 ATENÇÃO À POLÍTICA DE REEMBOLSO</strong>
-        <p style="margin:8px 0 0;">Confira os dados e o valor antes de pagar. A loja não oferece reembolso por desistência após o pagamento. Se houver falha técnica ou erro da loja que impeça a entrega, o caso será analisado para solução ou reembolso, conforme a legislação aplicável. Esta política não elimina direitos garantidos por lei.</p>
-      </div>
+      <details class="checkout-collapsible checkout-important-info" open>
+        <summary>⚠️ Comprovante obrigatório <span>Toque para ler</span></summary>
+        <p>Depois de pagar, salve ou baixe o comprovante do Pix e envie a imagem aqui no site. <strong>Sem o comprovante enviado com sucesso, você não conseguirá solicitar a verificação e a entrega não será realizada.</strong> Não feche esta tela antes de enviar o arquivo.</p>
+      </details>
+      <details class="checkout-collapsible">
+        <summary>ⓘ Política de reembolso <span>Saiba mais</span></summary>
+        <p>Confira os dados e o valor antes de pagar. A loja não oferece reembolso por desistência após o pagamento. Se houver falha técnica ou erro da loja que impeça a entrega, o caso será analisado para solução ou reembolso, conforme a legislação aplicável. Esta política não elimina direitos garantidos por lei.</p>
+      </details>
       <p>Faça <strong>um único Pix</strong> no valor exato abaixo. Depois, envie o comprovante e toque em “Já fiz o Pix”.</p>
       ${Number.isFinite(queuePosition) && queuePosition > 0 ? `<div class="checkout-queue-preview confirmed"><strong>📋 Sua posição atual na fila: <span>#${queuePosition}</span></strong><small>Esta posição pode mudar enquanto você realiza o pagamento.</small></div>` : ""}
       <div class="checkout-total" style="margin:18px 0;"><span>Total do pedido</span><strong>${money(total)}</strong></div>
-      <div class="pix-visual"><img src="pix-qr.png" alt="QR Code para pagamento via Pix" class="pix-qr" width="260" height="260"></div>
+      <div class="pix-visual pix-gumbo-frame"><img src="pix-qr.png" alt="QR Code para pagamento via Pix" class="pix-qr" width="260" height="260"></div>
       <div class="pix-key-box"><span class="pix-key-label">Chave Pix</span><div class="pix-key-row"><strong class="pix-key-value">${escapeHtml(storeSettings.pix_key || "Pix indisponível")}</strong><button type="button" class="secondary-button" id="copy-pix-key-success">▤ Copiar</button></div></div>
       <div class="proof-upload-box" style="text-align:left;margin:16px 0;">
         <strong>📷 Envie o comprovante do Pix</strong>
@@ -740,10 +743,10 @@ function renderGuestWaitingPanel(orderId, queuePosition = null) {
         <strong>📋 Sua posição atual na fila: <span>#${Number.isFinite(queuePosition) && queuePosition > 0 ? queuePosition : "..."}</span></strong>
         <small>A posição muda conforme pedidos anteriores são concluídos e novos pedidos entram.</small>
       </div>
-      <div class="manual-delivery-notice" style="text-align:left;border:1px solid #7950d8;background:rgba(121,80,216,.12);border-radius:14px;padding:14px;margin:16px 0;">
-        <strong>⏳ Agora é só aguardar</strong>
-        <p style="margin:8px 0 0;">Quando a loja confirmar o pagamento, esta aba será atualizada automaticamente.</p>
-      </div>
+      <details class="checkout-collapsible">
+        <summary>⏳ O que acontece agora? <span>Saiba mais</span></summary>
+        <p>Quando a loja confirmar o pagamento, esta aba será atualizada automaticamente.</p>
+      </details>
       <button type="button" class="secondary-button full" id="guest-finish" style="margin-top:8px;">Fechar</button>
       <p class="checkout-message" id="guest-order-message" aria-live="polite"></p>
     </div>`;
@@ -759,11 +762,11 @@ function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi
       <p class="eyebrow">PAGAMENTO NÃO RECEBIDO</p>
       <h2 style="margin:8px 0;">Precisamos do Pix para fazer a entrega</h2>
       <p>${escapeHtml(reason)}</p>
-      <div class="manual-delivery-notice" style="text-align:left;border:1px solid rgba(240,140,80,.35);background:rgba(240,140,80,.08);border-radius:14px;padding:14px;margin:16px 0;">
-        <strong>💳 Faça o pagamento via Pix</strong>
-        <p style="margin:8px 0 0;">Confira o valor e use a chave ou o QR Code abaixo para realizar o pagamento.</p>
-      </div>
-      <div class="pix-visual"><img src="pix-qr.png" alt="QR Code para pagamento via Pix" class="pix-qr" width="260" height="260"></div>
+      <details class="checkout-collapsible">
+        <summary>💳 Como realizar o pagamento? <span>Saiba mais</span></summary>
+        <p>Confira o valor e use a chave ou o QR Code abaixo para realizar o pagamento.</p>
+      </details>
+      <div class="pix-visual pix-gumbo-frame"><img src="pix-qr.png" alt="QR Code para pagamento via Pix" class="pix-qr" width="260" height="260"></div>
       <div class="pix-key-box"><span class="pix-key-label">Chave Pix</span><div class="pix-key-row"><strong class="pix-key-value">${escapeHtml(storeSettings.pix_key || "Pix indisponível")}</strong><button type="button" class="secondary-button" id="copy-pix-key-rejected">▤ Copiar</button></div></div>
       <div class="proof-upload-box" style="text-align:left;margin:16px 0;">
         <strong>📷 Já fez o Pix? Envie o comprovante</strong>
@@ -774,10 +777,10 @@ function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi
         <p class="checkout-message" id="guest-proof-message" aria-live="polite"></p>
       </div>
       <button type="button" class="primary-button full" id="guest-payment-done" disabled style="margin-top:8px;opacity:.55;">Já fiz o Pix — verificar pagamento</button>
-      <div class="manual-delivery-notice" role="note" style="text-align:left;border:1px solid rgba(255,190,70,.55);background:rgba(255,170,40,.10);border-radius:14px;padding:14px;margin:16px 0 0;box-shadow:0 0 12px rgba(255,170,40,.10);">
-        <strong>⚠️ Atenção antes de cancelar</strong>
-        <p style="margin:8px 0 0;">Se cancelar este pedido e quiser realizar uma nova compra, atualize o site primeiro. Sem atualizar, o painel de pagamento deste pedido poderá aparecer novamente.</p>
-      </div>
+      <details class="checkout-collapsible">
+        <summary>⚠️ Atenção antes de cancelar <span>Saiba mais</span></summary>
+        <p>Se cancelar este pedido e quiser realizar uma nova compra, atualize o site primeiro. Sem atualizar, o painel de pagamento deste pedido poderá aparecer novamente.</p>
+      </details>
       <button type="button" class="secondary-button full" id="guest-cancel-rejected-order" style="margin-top:10px;border-color:#d9534f;color:#d9534f;">❌ Não vou pagar — cancelar pedido</button>
       <button type="button" class="secondary-button full" id="guest-finish" style="margin-top:8px;">Fechar</button>
     </div>`;
@@ -874,7 +877,7 @@ function renderGuestDeliveryPanel(order) {
       <div style="font-size:42px;margin-bottom:10px;">🚚</div>
       <p class="eyebrow">DADOS DE ENTREGA</p>
       <h2 style="margin:8px 0;">Pagamento confirmado ✓</h2>
-      <p>A loja confirmou o pagamento. A entrega será realizada pelo usuário abaixo:</p>
+      <p>Pagamento confirmado. Sua entrega será realizada manualmente pela Gumbo Store.</p>
       <div class="guest-delivery-data" style="text-align:left;margin:18px 0;padding:16px;border:1px solid rgba(95,205,219,.2);border-radius:16px;background:rgba(6,26,34,.7);">
         <div><strong>👤 Usuário de entrega:</strong> ${escapeHtml(deliveryUser)}</div>
         <button type="button" class="secondary-button full" id="copy-delivery-user" style="margin-top:10px;">📋 Copiar usuário de entrega</button>
@@ -1057,6 +1060,20 @@ async function guestHasReview(orderId) {
   return Boolean(data?.has_review);
 }
 
+const REVIEW_AVATARS = [
+  "review-avatar-1.jpg",
+  "review-avatar-2.jpg",
+  "review-avatar-3.jpg",
+  "review-avatar-4.jpg"
+];
+
+function reviewAvatarForId(id) {
+  const value = String(id || "");
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
+  return REVIEW_AVATARS[Math.abs(hash) % REVIEW_AVATARS.length];
+}
+
 function ensureGuestReviewModal() {
   let modal = $("#guest-review-modal");
   if (modal) return modal;
@@ -1072,14 +1089,14 @@ function ensureGuestReviewModal() {
     <div class="modal-card review-modal-card guest-review-modal-card">
       <div class="modal-header">
         <div>
-          <p class="eyebrow">THOUNE STORE ♡</p>
+          <p class="eyebrow">GUMBO STORE ♡</p>
           <h2>Um carinho em forma de avaliação</h2>
         </div>
-        <button type="button" class="close-button" id="guest-review-close" aria-label="Fechar convite de avaliação">×</button>
+        
       </div>
       <div class="checkout-content guest-review-content">
         <div class="guest-review-hero">
-          <img class="guest-review-snoopy" src="gumbo-perfil.webp" alt="Gumbo Store" loading="lazy">
+          <img class="guest-review-snoopy" id="guest-review-random-avatar" src="review-avatar-1.jpg" alt="Mascote da Gumbo Store" loading="lazy">
           <p class="eyebrow">ENTREGA CONCLUÍDA</p>
           <h3>Gostou da sua experiência? <span aria-hidden="true">🤍</span></h3>
           <p>Sua opinião é muito importante para nós. Cada pedido ajuda esse pequeno negócio a crescer e realizar sonhos. Obrigado por fazer parte dessa história! 🤍</p>
@@ -1097,12 +1114,13 @@ function ensureGuestReviewModal() {
           </fieldset>
           <label><span class="field-label-icon">♡ Conte sua experiência</span>
             <textarea id="guest-review-text" rows="4" minlength="3" maxlength="1000" placeholder="Conte pra gente o que achou. Sua opinião é muito valiosa! 🤍" required></textarea>
-            <small class="guest-review-required-note">Para enviar, escolha as estrelas e escreva um comentário. Se preferir, você pode fechar este painel.</small>
+            <small class="guest-review-required-note">Para enviar, escolha as estrelas e escreva um comentário. Se preferir, você pode pular a avaliação.</small>
           </label>
           <p class="checkout-message" id="guest-review-message" aria-live="polite"></p>
           <button type="submit" class="primary-button full">Enviar avaliação 🤍</button>
+          <button type="button" class="secondary-button full" id="guest-review-skip">Pular avaliação</button>
         </form>
-        <p class="guest-review-thanks">Muito obrigado por apoiar nosso sonho. Você faz toda a diferença! <span>♡</span><br><em>Com carinho, Thoune Store 🌊</em></p>
+        <p class="guest-review-thanks">Muito obrigado por apoiar nosso sonho. Você faz toda a diferença! <span>♡</span><br><em>Com carinho, Gumbo Store 💙</em></p>
       </div>
     </div>`;
   document.body.appendChild(modal);
@@ -1110,10 +1128,11 @@ function ensureGuestReviewModal() {
     const form = $("#guest-review-form");
     const orderId = form?.dataset.orderId;
     if (orderId) localStorage.setItem(`thoune-review-dismissed:${orderId}`, "1");
+    localStorage.removeItem("thoune-pending-guest-order");
+    stopGuestOrderStatusPolling();
     closePanel(modal);
   };
-  $("#guest-review-close")?.addEventListener("click", dismissReview);
-  $("#guest-review-backdrop")?.addEventListener("click", dismissReview);
+  $("#guest-review-skip")?.addEventListener("click", dismissReview);
   $$("#guest-review-modal .guest-review-star").forEach(star => star.addEventListener("click", () => setGuestReviewRating(Number(star.dataset.rating))));
   $("#guest-review-form")?.addEventListener("submit", submitGuestReview);
   return modal;
@@ -1137,6 +1156,8 @@ function renderGuestDeliveredPanel(order, autoOpen = false) {
   const modal = ensureGuestReviewModal();
   const when = $("#guest-review-delivered-at");
   if (when) when.textContent = `Entrega concluída em ${order.delivered_at ? formatDate(order.delivered_at) : "data registrada"}`;
+  const reviewAvatar = $("#guest-review-random-avatar");
+  if (reviewAvatar) reviewAvatar.src = REVIEW_AVATARS[Math.floor(Math.random() * REVIEW_AVATARS.length)];
   const username = order.tiktok_username ? `@${String(order.tiktok_username).replace(/^@/, "")}` : "@cliente";
   const author = $("#guest-review-author-box");
   if (author) author.innerHTML = `<strong>Seu TikTok:</strong> ${escapeHtml(username)}<br><small>A avaliação será publicada com este @.</small>`;
@@ -1160,7 +1181,7 @@ async function openGuestReviewPanel(order) {
     toast("Você já avaliou este pedido.");
     return;
   }
-  localStorage.removeItem(`thoune-review-dismissed:${order.id}`);
+  // Se o cliente já pulou a avaliação deste pedido, não reabra o convite.
   renderGuestDeliveredPanel(order, true);
 }
 
@@ -1194,6 +1215,8 @@ async function submitGuestReview(event) {
   }
 
   localStorage.removeItem("thoune-pending-guest-order");
+  localStorage.setItem(`thoune-review-submitted:${orderId}`, "1");
+  stopGuestOrderStatusPolling();
   setMessage(message, "Avaliação enviada para análise. Obrigado! 💙", "success");
   if (button) { button.disabled = true; button.textContent = "Avaliação enviada ✓"; }
   // Fecha o painel automaticamente após o envio confirmado; a confirmação fica visível via toast.
@@ -1221,9 +1244,9 @@ async function loadPublicReviews() {
   setHidden(empty, true);
   container.innerHTML = data.map(review => {
     const rating = Math.min(5, Math.max(1, Number(review.rating)||0));
-    const username = review.tiktok_username ? `@${String(review.tiktok_username).replace(/^@/, "")}` : "Cliente Thoune Store";
+    const username = review.tiktok_username ? `@${String(review.tiktok_username).replace(/^@/, "")}` : "Cliente Gumbo Store";
     const displayName = review.tiktok_display_name ? String(review.tiktok_display_name) : username;
-    const avatar = review.tiktok_avatar ? `<img src="${escapeHtml(review.tiktok_avatar)}" alt="" loading="lazy">` : `<span class="review-avatar-fallback"><span class="ui-icon ui-icon-user" aria-hidden="true"></span></span>`;
+    const avatar = `<img src="${reviewAvatarForId(review.id)}" alt="Mascote da Gumbo Store" loading="lazy">`;
     const profileLink = review.tiktok_profile_url || (review.tiktok_username ? `https://www.tiktok.com/@${encodeURIComponent(String(review.tiktok_username).replace(/^@/, ""))}` : "");
     const profileAction = profileLink ? `<a href="${escapeHtml(profileLink)}" target="_blank" rel="noopener noreferrer" class="review-tiktok-link">TikTok ↗</a>` : "";
     return `<article class="review-card"><div class="review-card-top"><div class="review-author"><span class="review-avatar">${avatar}</span><div><strong>${escapeHtml(displayName)}</strong><small>${escapeHtml(username)} · ${formatDate(review.created_at)} ${profileAction}</small></div></div><div class="review-rating" aria-label="${rating} de 5 estrelas">${"★".repeat(rating)}${"☆".repeat(5-rating)}</div></div><p class="review-text">${escapeHtml(review.text || "Sem comentário.")}</p></article>`;
@@ -1321,8 +1344,8 @@ function setupEvents() {
   $("#global-panel-backdrop")?.addEventListener("click", closeAllPanels);
 }
 
-window.addEventListener("error", e => console.error("Thoune Store error:", e.error || e.message));
-window.addEventListener("unhandledrejection", e => console.error("Thoune Store promise error:", e.reason));
+window.addEventListener("error", e => console.error("Gumbo Store error:", e.error || e.message));
+window.addEventListener("unhandledrejection", e => console.error("Gumbo Store promise error:", e.reason));
 
 function updateWelcomeLoading(percent, label) {
   window.dispatchEvent(new CustomEvent("gumbo:loading-progress", {

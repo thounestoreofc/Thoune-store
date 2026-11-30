@@ -840,10 +840,10 @@
 
       <div class="checkout-content">
 
-        <div class="manual-delivery-notice" role="note" style="border:1px solid #7950d8;background:rgba(121,80,216,.12);border-radius:14px;padding:14px;margin-bottom:16px;">
-          <strong>🚚 Entrega manual — Gumbo Store</strong>
-          <p style="margin:8px 0 0;">Não usamos bot automático. Eu mesmo realizo as entregas, seguindo a ordem dos pedidos. Antes de continuar, confira seus dados e veja a posição estimada da fila.</p>
-        </div>
+        <details class="checkout-collapsible checkout-delivery-info">
+          <summary>🚚 Entrega manual — Gumbo Store <span>Saiba mais</span></summary>
+          <p>Não usamos bot automático. As entregas são realizadas manualmente pela Gumbo Store, seguindo a ordem dos pedidos pagos.</p>
+        </details>
 
         <!-- ==============================================
              RESUMO DOS ITENS
@@ -914,7 +914,7 @@
               <h3>Dados para o pedido</h3>
 
               <details class="checkout-help">
-                <summary>ⓘ Por que esses dados?</summary>
+                <summary>ⓘ Por que preciso informar esses dados?</summary>
                 <p>Informe seu TikTok e seu Roblox para o pedido. O nome do remetente do Pix será usado somente para conferir o pagamento.</p>
               </details>
 
@@ -933,7 +933,7 @@
               autocomplete="off"
               maxlength="40"
             >
-            <small class="checkout-tiktok-note">📱 Nosso único canal de atendimento é o TikTok. Informe corretamente seu @ para conseguirmos falar com você se houver qualquer problema com o pedido.</small>
+            <details class="checkout-field-help"><summary>ⓘ Nosso único canal de atendimento</summary><p>Nosso único canal de atendimento é o TikTok. Informe corretamente seu @ para conseguirmos falar com você se houver qualquer problema com o pedido.</p></details>
 
           </label>
 
@@ -948,7 +948,7 @@
               placeholder="Seu usuário do Roblox"
               autocomplete="off"
             >
-            <small class="checkout-safety-note">🔒 Para a segurança de todos, siga as regras do jogo e confirme os detalhes da troca antes de concluir. Não há garantia de que qualquer item de troca evite penalidades.</small>
+            <details class="checkout-field-help"><summary>ⓘ Orientações de segurança</summary><p>Para a segurança de todos, siga as regras do jogo e confirme os detalhes da troca antes de concluir. Não há garantia de que qualquer item de troca evite penalidades.</p></details>
 
           </label>
 

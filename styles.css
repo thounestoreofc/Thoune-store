@@ -10586,3 +10586,85 @@ body:has(.admin) textarea{
 .welcome-compact-loading .welcome-subtitle{display:none}
 .welcome-compact-loading .welcome-content{gap:8px}
 @media(prefers-reduced-motion:reduce){#welcome-progress-fill{transition:none !important}}
+
+/* Gumbo Store — checkout unificado com o azul do painel de avaliações */
+.checkout-modal-card,
+.checkout-modal-card .modal-header,
+.checkout-modal-card .checkout-content,
+#checkout-section .checkout-success-card,
+#checkout-section .guest-status-panel,
+.guest-review-modal-card {
+  background: linear-gradient(180deg,#071a3b 0%,#03132e 100%) !important;
+  color: #f1f6ff !important;
+  border-color: rgba(78,139,255,.34) !important;
+}
+.checkout-modal-card {
+  border: 1px solid rgba(78,139,255,.42) !important;
+  box-shadow: 0 24px 80px rgba(0,0,0,.55),0 0 32px rgba(39,111,255,.10) !important;
+}
+.checkout-modal-card .modal-header {
+  background: linear-gradient(135deg,#0b2b61,#061a3c) !important;
+  border-bottom: 1px solid rgba(91,148,255,.22) !important;
+}
+.checkout-modal-card .modal-header .eyebrow,
+.checkout-modal-card .checkout-block-heading h3 { color:#a9caff !important; }
+#checkout-section .checkout-items,
+#checkout-section .checkout-data,
+#checkout-section .checkout-total,
+#checkout-section .pix-payment,
+#checkout-section .pix-key-box,
+#checkout-section .checkout-item {
+  background: linear-gradient(180deg,rgba(11,37,82,.92),rgba(5,23,53,.96)) !important;
+  border-color: rgba(85,145,255,.22) !important;
+  color:#eef5ff !important;
+}
+#checkout-section .checkout-total strong { color:#91bdff !important; }
+#checkout-section .checkout-item { display:flex !important; align-items:center !important; gap:12px !important; padding:11px !important; }
+.checkout-item-image { width:58px !important;height:58px !important;flex:0 0 58px !important;object-fit:contain !important;border-radius:13px !important;background:rgba(255,255,255,.07) !important;padding:4px !important; }
+.checkout-item-image-fallback { display:grid;place-items:center;font-size:24px; }
+.checkout-item-main { min-width:0;display:grid;gap:5px;flex:1; }
+.checkout-item-name { color:#f3f7ff !important;font-size:13px !important;line-height:1.35; }
+.checkout-item-main small { color:#a9c4ef !important;font-size:11px !important; }
+.checkout-item-price { display:grid;gap:3px;text-align:right;white-space:nowrap; }
+.checkout-item-price strong { color:#dbeaff !important;font-size:13px !important; }
+.checkout-item-price del { color:#8da8d4 !important;font-size:10px !important; }
+#checkout-section .checkout-data input { background:#061735 !important;border-color:rgba(89,145,255,.3) !important;color:#f4f7ff !important; }
+#checkout-section .checkout-data label,
+#checkout-section .checkout-data label>span { color:#e6efff !important; }
+#checkout-section .checkout-help summary,
+#checkout-section .checkout-field-help summary { color:#91baff !important;font-size:12px !important; }
+#checkout-section .checkout-help p,
+#checkout-section .checkout-field-help p { background:rgba(46,105,210,.12) !important;color:#b9ccef !important;border:1px solid rgba(90,145,255,.17); }
+.checkout-collapsible { display:block;margin:10px 0;padding:0;border:1px solid rgba(88,145,255,.25);border-radius:14px;background:rgba(8,31,70,.72);color:#eaf2ff;text-align:left;overflow:hidden; }
+.checkout-collapsible summary { cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;font-size:13px;font-weight:850;color:#dceaff; }
+.checkout-collapsible summary::-webkit-details-marker { display:none; }
+.checkout-collapsible summary::after { content:'⌄';font-size:18px;color:#91baff;transition:transform .18s ease; }
+.checkout-collapsible[open] summary::after { transform:rotate(180deg); }
+.checkout-collapsible summary span { margin-left:auto;color:#8eb4f5;font-size:10px;font-weight:600; }
+.checkout-collapsible p { margin:0;padding:0 15px 14px;color:#b7cbed;font-size:12px;line-height:1.6; }
+.checkout-delivery-info { margin:0 0 14px; }
+.checkout-important-info { border-color:rgba(106,159,255,.55);background:rgba(25,73,148,.22); }
+.checkout-important-info summary { color:#fff !important; }
+#checkout-section .manual-delivery-notice,
+#checkout-section .guest-delivery-data,
+#checkout-section .proof-upload-box { background:rgba(7,29,67,.86) !important;border-color:rgba(89,145,255,.27) !important;color:#edf4ff !important; }
+#checkout-section .guest-delivery-data { border:1px solid rgba(89,145,255,.27) !important; }
+#checkout-section .checkout-queue-preview,
+#checkout-section .checkout-queue-preview.confirmed { background:linear-gradient(180deg,rgba(24,69,140,.42),rgba(7,27,64,.82)) !important;border-color:rgba(96,157,255,.35) !important;color:#e4efff !important; }
+#checkout-section .checkout-queue-preview small { color:#a9c5ef !important; }
+#checkout-section .pix-key-label { color:#a4c2f4 !important; }
+#checkout-section .pix-key-value { color:#f1f6ff !important; }
+#checkout-section .pix-key-box::before { background:#6ca6ff !important; }
+.pix-gumbo-frame { position:relative !important;display:block !important;width:min(100%,340px) !important;aspect-ratio:1/1 !important;margin:12px auto !important;padding:0 !important;background:url('pix-gumbo-frame.png') center/contain no-repeat !important; }
+.pix-gumbo-frame .pix-qr { position:absolute !important;left:24.2% !important;top:15.2% !important;width:54% !important;height:54% !important;max-width:none !important;object-fit:contain !important;border-radius:0 !important;box-shadow:none !important;background:#fff !important;padding:3px !important; }
+.guest-review-modal-card .guest-review-snoopy { width:112px !important;height:112px !important;object-fit:contain !important;border-radius:18px !important;background:rgba(255,255,255,.05) !important; }
+.guest-review-modal-card .modal-header { background:linear-gradient(135deg,#0b2b61,#061a3c) !important;border-color:rgba(91,148,255,.22) !important; }
+.guest-review-modal-card .guest-review-hero .eyebrow { color:#91baff !important; }
+.guest-review-modal-card .guest-review-form button[type="submit"] { background:linear-gradient(100deg,#2869e8,#1250c8) !important; }
+.guest-review-modal-card #guest-review-skip { min-height:44px;border-color:rgba(127,169,238,.3);color:#bcd2f5;background:rgba(255,255,255,.035); }
+.review-avatar img { width:100%;height:100%;object-fit:cover; }
+@media(max-width:600px){
+  .checkout-item-image { width:50px !important;height:50px !important;flex-basis:50px !important; }
+  .pix-gumbo-frame { width:min(100%,310px) !important; }
+  .pix-gumbo-frame .pix-qr { padding:2px !important; }
+}

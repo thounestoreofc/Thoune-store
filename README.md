@@ -54,3 +54,11 @@ v1124: fila de entrega corrigida para contar somente payment_confirmed/awaiting_
 Para ativar o novo gerenciador de anúncios, execute uma única vez `supabase_gumbo_ads_setup.sql` no SQL Editor do projeto Supabase da loja. O painel administrativo terá a opção **Anúncios**, onde é possível enviar, pausar/ativar e excluir vídeos. Os arquivos ficam no bucket `store-ads`, sem necessidade de gerar outro ZIP para trocar anúncios. O upload aceita MP4, WebM e MOV até 100 MB. A política de escrita exige sessão autenticada e `public.is_admin()`.
 
 Publique todos os arquivos desta versão no GitHub Pages após executar o SQL. Consulte `NOTAS-v7-reforma-visual-anuncios.txt` para o checklist.
+
+## Atualização v1170 — checkout e avaliações Gumbo Store
+
+1. Publique todos os arquivos desta versão no GitHub Pages, mantendo os arquivos existentes.
+2. No Supabase, abra **SQL Editor** e execute `supabase_v1170_public_checkout_settings_rpc.sql`. Essa função lê apenas os campos públicos necessários ao checkout e mantém a tabela administrativa `store_settings` protegida.
+3. Depois da publicação, faça uma atualização forçada do site para limpar o cache.
+
+A migração SQL é necessária para que a vitrine carregue a chave Pix e o usuário de entrega cadastrados no painel administrativo.
