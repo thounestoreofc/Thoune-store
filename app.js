@@ -47,6 +47,19 @@ function syncOverlayLock() {
   );
   const open = Array.from(overlays).some(el => el.classList.contains("open"));
   document.body.classList.toggle("overlay-lock", open);
+  document.body.classList.toggle("purchase-flow-lock", open);
+  const adVideo = $("#gumbo-ad-video");
+  const adBanner = $("#gumbo-ad-tv");
+  if (adBanner) adBanner.classList.toggle("gumbo-ad-paused", open);
+  if (adVideo) {
+    if (open) {
+      // Evita que controles nativos do navegador/celular fiquem sobre o checkout.
+      adVideo.pause();
+    } else if (gumboStoreEntered && !adVideo.hidden && (adVideo.currentSrc || adVideo.src)) {
+      const resume = adVideo.play();
+      if (resume && typeof resume.catch === "function") resume.catch(() => {});
+    }
+  }
 }
 
 function openPanel(element) {
@@ -341,7 +354,7 @@ function openProductModal(productId) {
         <h2>${escapeHtml(product.name)}</h2>
         <div class="product-detail-price"><strong>${money(price)}</strong>${price < original ? `<span class="product-detail-original">${money(original)}</span>` : ""}</div>
         ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}
-        <button type="button" class="primary-button" data-product-add="${escapeHtml(product.id)}">Adicionar ao carrinho</button>
+        <button type="button" class="primary-button" data-product-add="${escapeHtml(product.id)}" ${product.out_of_stock ? "disabled aria-disabled=\"true\"" : ""}>${product.out_of_stock ? "Fora de estoque" : "Adicionar ao carrinho"}</button>
       </div>
     </div>`;
   openPanel(modal);
@@ -939,9 +952,10 @@ function renderGuestDeliveryPanel(order) {
       toast("Se a janela abriu, copie o usuário manualmente.", "error");
     }
   });
-  $("#guest-finish")?.addEventListener("click", async () => {
+  $("#guest-finish")?.addEventListener("click", () => {
+    // Fechar/copiar o usuário de entrega não significa que o pedido foi entregue.
+    // A avaliação só é liberada quando o status real mudar para delivered.
     closePanel($("#checkout-section"));
-    await openGuestReviewPanel(order);
   });
   // Continue checking the order while the delivery panel is open, so an admin
   // marking it as delivered opens the review automatically without a refresh.
@@ -1007,6 +1021,14 @@ function startGuestOrderStatusPolling(orderId) {
     pollGuestOrderStatus(orderId);
   }, 5000);
 }
+
+// Se o navegador suspender consultas em segundo plano, verifica a entrega assim
+// que o cliente voltar à loja. O UUID e o @ continuam vinculados ao pedido no RPC.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  const pendingId = localStorage.getItem("thoune-pending-guest-order");
+  if (pendingId) pollGuestOrderStatus(pendingId);
+});
 
 async function restoreGuestOrderStatus() {
   const restoreToken = guestOrderSessionToken;
@@ -1328,6 +1350,10 @@ function setupEvents() {
     if (add) {
       const product = products.find(p => String(p.id) === String(add.dataset.productAdd));
       if (!product) return;
+      if (product.out_of_stock) {
+        toast("Este produto está fora de estoque no momento.", "error");
+        return;
+      }
       const cart=loadCart(); const found=cart.find(i=>String(i.id)===String(product.id));
       if(found) found.qty+=1;
       else cart.push({id:product.id,name:product.name,price:getProductPrice(product),original_price:Number(product.price)||0,discount_percent:getDiscountPercent(product),image:product.image||"",qty:1});
@@ -1379,7 +1405,15 @@ async function initialize() {
     await loadGumboAds();
 
     window.setInterval(loadPublicReviews, 30000);
-    window.setInterval(loadGumboAds, 60000);
+    window.setInterval(loadGumboAds, 30000);
+    if (!window.__gumboAdsRealtimeBound) {
+      window.__gumboAdsRealtimeBound = true;
+      supabaseClient.channel("gumbo-store-ads-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "store_ads" }, () => {
+          window.setTimeout(loadGumboAds, 350);
+        })
+        .subscribe();
+    }
     updateWelcomeLoading(100, "LOJA PRONTA!");
     window.dispatchEvent(new Event("gumbo:store-ready"));
   } catch (error) {
@@ -1412,7 +1446,7 @@ async function loadGumboAds() {
     // tenha sido salvo vazio por uma versão anterior do painel.
     const { data, error } = await supabaseClient
       .from("store_ads")
-      .select("id,title,file_path,public_url,is_active,sort_order,created_at")
+      .select("id,title,file_path,public_url,is_active,sort_order,created_at,updated_at")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
@@ -1423,11 +1457,14 @@ async function loadGumboAds() {
       if (!url && ad.file_path) {
         url = supabaseClient.storage.from("store-ads").getPublicUrl(ad.file_path).data?.publicUrl || "";
       }
+      // A versão no URL força a atualização do arquivo depois de reativar/trocar anúncio.
+      if (url && ad.updated_at) url += `${url.includes("?") ? "&" : "?"}gumbo_v=${encodeURIComponent(ad.updated_at)}`;
       return { ...ad, resolved_url: url };
     }).filter(ad => ad.resolved_url);
 
     if (!ads.length) {
       showEmpty("Os próximos anúncios da Gumbo Store aparecerão aqui.");
+      screen.classList.remove("has-ad-video");
       return;
     }
 
@@ -1507,8 +1544,12 @@ async function loadGumboAds() {
     if (gumboStoreEntered) window.__gumboStartAdPlayback();
     else playAd(0, false);
   } catch (error) {
-    console.warn("Não foi possível carregar os anúncios da Gumbo Store:", error);
-    showEmpty("Não foi possível carregar os anúncios agora. Tente novamente em instantes.");
+    console.warn("Não foi possível atualizar os anúncios da Gumbo Store:", error);
+    // Uma falha temporária de rede não deve apagar um anúncio que já estava tocando.
+    if (video.hidden || !(video.currentSrc || video.src)) {
+      showEmpty("Não foi possível carregar os anúncios agora. Tentaremos novamente automaticamente.");
+      screen.classList.remove("has-ad-video");
+    }
   }
 }
 

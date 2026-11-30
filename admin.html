@@ -1886,7 +1886,7 @@ async function loadAdminAds() {
   const list = document.querySelector("#admin-ads-list");
   if (!list) return;
   list.innerHTML = "<p>Carregando anúncios...</p>";
-  const { data, error } = await supabaseClient.from("store_ads").select("id,title,file_path,public_url,is_active,sort_order,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: false });
+  const { data, error } = await supabaseClient.from("store_ads").select("id,title,file_path,public_url,is_active,sort_order,created_at,updated_at").order("sort_order", { ascending: true }).order("created_at", { ascending: false });
   if (error) {
     list.innerHTML = `<p class="message error">Não foi possível carregar os anúncios. Confira se executou o arquivo SQL de configuração de anúncios. (${escapeAdminText(error.message)})</p>`;
     return;
@@ -2487,6 +2487,7 @@ async function loadProducts(){
   productsList.innerHTML = "";
 
 
+  window.__gumboAdminProducts = products;
   products.forEach(product => {
 
     const item =
@@ -2586,6 +2587,10 @@ async function loadProducts(){
       ...(discount.textContent ? [discount] : []),
       status
     );
+    const stockState = document.createElement("span");
+    stockState.textContent = product.out_of_stock ? "● Fora de estoque" : "● Disponível";
+    stockState.className = product.out_of_stock ? "status-inactive" : "status-active";
+    meta.append(stockState);
 
 
     info.append(
@@ -2613,6 +2618,10 @@ async function loadProducts(){
     editButton.onclick =
       ()=>openProductForm(product);
 
+    const stockButton = document.createElement("button");
+    stockButton.className = "small-button";
+    stockButton.textContent = product.out_of_stock ? "📦 Marcar disponível" : "📦 Fora de estoque";
+    stockButton.onclick = () => toggleProductOutOfStock(product);
 
     const toggleButton =
       document.createElement("button");
@@ -2644,6 +2653,7 @@ async function loadProducts(){
 
     actions.append(
       editButton,
+      stockButton,
       toggleButton,
       deleteButton
     );
@@ -2782,6 +2792,9 @@ if(
           image || null,
 
         stock: 2147483647,
+        out_of_stock: editingProductId
+          ? Boolean((window.__gumboAdminProducts || []).find(item => String(item.id) === String(editingProductId))?.out_of_stock)
+          : false,
 
         discount_percent: discountPercent,
         discount_active: discountActive,
@@ -2853,6 +2866,21 @@ if(
   }
 );
 
+
+async function toggleProductOutOfStock(product) {
+  const nextValue = !Boolean(product.out_of_stock);
+  const action = nextValue ? "marcar como fora de estoque" : "marcar como disponível";
+  if (!confirm(`Deseja ${action} a marreta "${product.name}"?\n\nEla continuará cadastrada e ativa; apenas ficará indisponível para compra enquanto estiver fora de estoque.`)) return;
+  const { error } = await supabaseClient
+    .from("products")
+    .update({ out_of_stock: nextValue })
+    .eq("id", product.id);
+  if (error) {
+    alert("Não foi possível atualizar o estoque: " + error.message + "\nConfira se executou a migração v1180 no Supabase.");
+    return;
+  }
+  await loadProducts();
+}
 
 async function toggleProduct(product){
 

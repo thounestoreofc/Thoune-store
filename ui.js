@@ -78,6 +78,7 @@ export function renderProducts(products = []) {
           ${image}
           ${hasDiscount ? `<span class="discount-badge">-${discountPercent}%</span>` : ""}
           ${eventIconFile(product.event_name) ? `<span class="event-card-badge" title="Evento: ${escape(product.event_name)}"><img src="./${eventIconFile(product.event_name)}.png" alt="Evento ${escape(product.event_name)}" loading="lazy"></span>` : ""}
+          ${product.out_of_stock ? `<span class="out-of-stock-badge">Fora de estoque</span>` : ""}
         </div>
 
         <div class="product-info">
@@ -92,8 +93,8 @@ export function renderProducts(products = []) {
               ${hasDiscount ? `<span class="price-discount-label">${discountPercent}% OFF</span>` : ""}
             </div>
 
-            <button type="button" class="primary-button small add-button" data-product-add="${escape(product.id)}">
-              Adicionar
+            <button type="button" class="primary-button small add-button" data-product-add="${escape(product.id)}" ${product.out_of_stock ? "disabled aria-disabled=\"true\"" : ""}>
+              ${product.out_of_stock ? "Indisponível" : "Adicionar"}
             </button>
           </div>
         </div>

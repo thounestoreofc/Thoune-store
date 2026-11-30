@@ -10668,3 +10668,39 @@ body:has(.admin) textarea{
   .pix-gumbo-frame { width:min(100%,310px) !important; }
   .pix-gumbo-frame .pix-qr { padding:2px !important; }
 }
+
+
+/* GUMBO v1180 — barreira do fluxo de compra, QR sem deformação e estoque manual. */
+body.purchase-flow-lock #gumbo-ad-tv { filter:saturate(.82) brightness(.72); }
+body.purchase-flow-lock #gumbo-ad-screen { pointer-events:none !important; }
+#gumbo-ad-tv.gumbo-ad-paused .gumbo-ad-input-shield { display:block !important; }
+#checkout-section .pix-gumbo-frame {
+  position:relative !important; display:block !important; width:min(100%,360px) !important;
+  aspect-ratio:1/1 !important; margin:20px auto 24px !important; padding:0 !important;
+  background:url('pix-gumbo-frame.png') center/100% 100% no-repeat !important;
+  overflow:visible !important; isolation:isolate !important;
+}
+#checkout-section .pix-gumbo-frame .pix-qr {
+  position:absolute !important; z-index:1 !important; left:24.25% !important; top:15.35% !important;
+  width:53.9% !important; height:54% !important; max-width:none !important; max-height:none !important;
+  display:block !important; object-fit:contain !important; border:0 !important; outline:0 !important;
+  border-radius:15px !important; overflow:hidden !important; box-shadow:none !important; background:#fff !important; padding:0 !important;
+}
+#checkout-section .pix-gumbo-frame::after {
+  content:"" !important; position:absolute !important; inset:0 !important; z-index:2 !important;
+  pointer-events:none !important; background:url('pix-characters-foreground.png') center/100% 100% no-repeat !important;
+}
+#checkout-section .checkout-queue-preview { margin:18px 0 20px !important; }
+#checkout-section .checkout-total { margin:16px 0 20px !important; }
+#checkout-section .checkout-collapsible { border-radius:15px !important; border:1px solid rgba(105,160,255,.28) !important; background:linear-gradient(145deg,rgba(10,35,78,.92),rgba(4,18,43,.96)) !important; box-shadow:0 8px 22px rgba(0,0,0,.16) !important; }
+#checkout-section .checkout-collapsible summary { min-height:46px !important; position:relative !important; padding-right:44px !important; }
+#checkout-section .checkout-collapsible summary::after { content:"+" !important; position:absolute !important; right:14px !important; top:50% !important; transform:translateY(-50%) !important; width:23px !important; height:23px !important; display:grid !important; place-items:center !important; border:1px solid rgba(128,177,255,.34) !important; border-radius:8px !important; color:#a9caff !important; font-size:17px !important; line-height:1 !important; background:rgba(76,133,224,.12) !important; }
+#checkout-section .checkout-collapsible[open] summary::after { content:"−" !important; transform:translateY(-50%) !important; }
+.out-of-stock-badge { position:absolute; left:9px; bottom:9px; z-index:4; padding:6px 9px; border-radius:999px; color:#fff; background:rgba(112,35,48,.94); border:1px solid rgba(255,150,160,.48); font-size:10px; font-weight:900; letter-spacing:.02em; }
+.product-card .add-button:disabled { opacity:.55 !important; cursor:not-allowed !important; filter:grayscale(.45) !important; }
+.product-admin-actions { max-width:100%; }
+@media(max-width:600px){
+  #checkout-section .pix-gumbo-frame { width:min(100%,330px) !important; margin:18px auto 22px !important; }
+  #checkout-section .checkout-queue-preview { margin:15px 0 18px !important; }
+  #checkout-section .checkout-total { margin:14px 0 18px !important; }
+}

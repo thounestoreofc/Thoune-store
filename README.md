@@ -62,3 +62,7 @@ Publique todos os arquivos desta versão no GitHub Pages após executar o SQL. C
 3. Depois da publicação, faça uma atualização forçada do site para limpar o cache.
 
 A migração SQL é necessária para que a vitrine carregue a chave Pix e o usuário de entrega cadastrados no painel administrativo.
+
+
+## Atualização v1180
+Consulte `ALTERACOES_v1180.md` e execute a migração `supabase_v1180_gumbo_store_fixes.sql`. O arquivo `SQL_DESATIVAR_TODAS_AS_MARRETAS.sql` é opcional e desativa sem excluir os cadastros.
