@@ -1,0 +1,9 @@
+GUMBO STORE V16 - CORRECAO PONTUAL DO ATENDIMENTO
+
+- A vitrine agora consulta public_store_settings filtrando id = 1, evitando falha de maybeSingle caso a VIEW retorne mais de uma linha.
+- O painel continua atualizando somente store_settings (tabela de origem).
+- Antes de informar sucesso, o painel também consulta public_store_settings e confirma se a VIEW usada pela vitrine já apresenta o novo status.
+- Se a VIEW não refletir a alteração, o painel mostra um erro explicativo em vez de afirmar que foi concluído.
+- Nenhuma outra funcionalidade foi intencionalmente alterada.
+
+Validacoes: node --check app.js; node --check do modulo inline do admin; integridade do ZIP.

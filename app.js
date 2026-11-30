@@ -114,6 +114,7 @@ async function loadStoreSettings() {
   const { data, error } = await supabaseClient
     .from("public_store_settings")
     .select("id, online, pix_key, delivery_bot_username, delivery_bot_url, join_open, discount_percent, discount_active, discount_event, updated_at")
+    .eq("id", 1)
     .maybeSingle();
 
   if (error) {
