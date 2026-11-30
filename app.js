@@ -3,6 +3,12 @@ import { renderProducts, renderCart, updateCartBadge, toast } from "./ui.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let gumboStoreEntered = window.__GUMBO_STORE_ENTERED__ === true;
+
+window.addEventListener("gumbo:store-entered", () => {
+  gumboStoreEntered = true;
+  if (typeof window.__gumboStartAdPlayback === "function") window.__gumboStartAdPlayback();
+});
 
 let products = [];
 let storeSettings = {
@@ -111,31 +117,45 @@ function openTerms() {
 }
 
 async function loadStoreSettings() {
-  const { data, error } = await supabaseClient
+  // O endpoint público usado pela vitrine garante somente id/online.
+  // Configurações opcionais são buscadas separadamente para que uma coluna
+  // ausente na VIEW nunca force o atendimento para offline.
+  const { data: statusData, error: statusError } = await supabaseClient
     .from("public_store_settings")
-    .select("id, online, pix_key, delivery_bot_username, delivery_bot_url, join_open, discount_percent, discount_active, discount_event, updated_at")
+    .select("id, online")
     .eq("id", 1)
     .maybeSingle();
 
-  if (error) {
-    console.error("Erro ao carregar configurações da loja:", error);
-    storeSettings = { ...storeSettings, online: false, pix_key: "" };
+  if (statusError) {
+    console.error("Erro ao carregar o status público do atendimento:", statusError);
+    storeSettings = { ...storeSettings, online: false };
     updateStoreStatus();
     return;
   }
 
-  if (data) {
+  storeSettings = { ...storeSettings, online: Boolean(statusData?.online) };
+
+  const { data: optionalSettings, error: optionalError } = await supabaseClient
+    .from("public_store_settings")
+    .select("pix_key, delivery_bot_username, delivery_bot_url, join_open, discount_percent, discount_active, discount_event, updated_at")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (optionalError) {
+    console.warn("Algumas configurações opcionais não estão expostas na VIEW pública; o status online/offline foi carregado normalmente:", optionalError.message);
+  } else if (optionalSettings) {
     storeSettings = {
-      online: Boolean(data.online),
-      pix_key: data.pix_key || "",
-      delivery_bot_username: data.delivery_bot_username || "",
-      delivery_bot_url: data.delivery_bot_url || "",
-      join_open: Boolean(data.join_open),
-      discount_percent: Number(data.discount_percent) || 0,
-      discount_active: Boolean(data.discount_active),
-      discount_event: data.discount_event || ""
+      ...storeSettings,
+      pix_key: optionalSettings.pix_key || "",
+      delivery_bot_username: optionalSettings.delivery_bot_username || "",
+      delivery_bot_url: optionalSettings.delivery_bot_url || "",
+      join_open: Boolean(optionalSettings.join_open),
+      discount_percent: Number(optionalSettings.discount_percent) || 0,
+      discount_active: Boolean(optionalSettings.discount_active),
+      discount_event: optionalSettings.discount_event || ""
     };
   }
+
   updateStoreStatus();
 }
 
@@ -1410,9 +1430,10 @@ async function loadGumboAds() {
       // O anúncio não oferece controles ao visitante, mas o áudio permanece habilitado.
       // Alguns navegadores bloqueiam autoplay com som; nesse caso iniciamos silencioso
       // e liberamos o áudio na primeira interação normal do visitante com a página.
-      video.autoplay = true;
+      video.autoplay = false;
+      video.removeAttribute("autoplay");
       video.loop = ads.length === 1;
-      video.preload = "auto";
+      video.preload = gumboStoreEntered ? "auto" : "none";
       video.controls = false;
       video.removeAttribute("controls");
       video.setAttribute("disablepictureinpicture", "");
@@ -1422,7 +1443,7 @@ async function loadGumboAds() {
       empty.hidden = true;
       video.hidden = false;
       screen.classList.add("has-ad-video");
-      if (autoplay) {
+      if (autoplay && gumboStoreEntered) {
         video.muted = false;
         video.defaultMuted = false;
         const startWithAudio = video.play();
@@ -1446,7 +1467,7 @@ async function loadGumboAds() {
     if (video.dataset.audioUnlockBound !== "true") {
       video.dataset.audioUnlockBound = "true";
       const unlockAdAudio = () => {
-        if (video.hidden || !video.currentSrc && !video.src) return;
+        if (!gumboStoreEntered || video.hidden || !video.currentSrc && !video.src) return;
         video.muted = false;
         video.defaultMuted = false;
         const resume = video.play();
@@ -1456,7 +1477,12 @@ async function loadGumboAds() {
         document.addEventListener(eventName, unlockAdAudio, { passive: true });
       });
     }
-    playAd(0, true);
+    // Prepara o anúncio sem reproduzir som ou imagem antes da entrada.
+    window.__gumboStartAdPlayback = () => {
+      if (!video.hidden && (video.currentSrc || video.src)) playAd(0, true);
+    };
+    if (gumboStoreEntered) window.__gumboStartAdPlayback();
+    else playAd(0, false);
   } catch (error) {
     console.warn("Não foi possível carregar os anúncios da Gumbo Store:", error);
     showEmpty("Não foi possível carregar os anúncios agora. Tente novamente em instantes.");
