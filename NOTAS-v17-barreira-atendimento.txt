@@ -1,0 +1,16 @@
+GUMBO STORE V17 — barreira de entrada, atendimento e anúncios
+
+ALTERAÇÕES
+- A abertura bloqueia a loja até o cliente clicar em “Entrar na loja”.
+- O vídeo de anúncios não tem autoplay e não inicia áudio/vídeo durante o carregamento. A reprodução começa após o clique de entrada.
+- A primeira entrada fica salva no navegador; em atualizações seguintes, a abertura não reaparece.
+- A leitura do atendimento consulta primeiro somente id/online na VIEW public_store_settings. Configurações opcionais são consultadas separadamente, para que colunas não expostas na VIEW não façam a loja assumir atendimento offline.
+- Removida a bolinha verde do título do painel/banner de anúncios.
+
+SUPABASE
+- Esta correção não exige SQL adicional, desde que public_store_settings permita SELECT de id e online (o teste já realizado pelo usuário retornou id=1, online=true).
+
+VALIDAÇÃO
+- app.js validado com node --check.
+- Scripts inline de index.html e estrutura HTML verificados.
+- ZIP validado com unzip -t.

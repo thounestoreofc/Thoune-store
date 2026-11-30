@@ -192,10 +192,10 @@
         <span></span><strong>Atendimento online</strong>
       </div>
       <div class="gumbo-ad-banner" id="gumbo-ad-tv">
-        <div class="gumbo-ad-banner-label"><span class="gumbo-ad-live-dot"></span><span>✦ ANÚNCIOS E NOVIDADES</span></div>
+        <div class="gumbo-ad-banner-label"><span>✦ ANÚNCIOS E NOVIDADES</span></div>
         <div class="gumbo-ad-screen" id="gumbo-ad-screen">
           <div class="gumbo-ad-empty" id="gumbo-ad-empty"><span aria-hidden="true">✦</span><strong>Novidades e lançamentos</strong><small>Os próximos anúncios aparecerão aqui.</small></div>
-          <video id="gumbo-ad-video" playsinline webkit-playsinline autoplay loop preload="auto" controlslist="nofullscreen nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback hidden aria-label="Anúncio em vídeo"></video>
+          <video id="gumbo-ad-video" playsinline webkit-playsinline loop preload="none" controlslist="nofullscreen nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback hidden aria-label="Anúncio em vídeo"></video>
           <div class="gumbo-ad-input-shield" aria-hidden="true"></div>
         </div>
       </div>
@@ -1173,18 +1173,31 @@
         skip.addEventListener('click', () => window.location.reload(), { once: true });
       }
     }, { once: true });
+    const markStoreEntered = () => {
+      window.__GUMBO_STORE_ENTERED__ = true;
+      try { localStorage.setItem('gumbo-store-entered-v1', '1'); } catch (_) {}
+      try { sessionStorage.setItem('gumbo-welcome-v1', '1'); } catch (_) {}
+      window.dispatchEvent(new Event('gumbo:store-entered'));
+    };
     const close = () => {
       if (closed || !skip || skip.disabled) return;
       closed = true;
+      markStoreEntered();
       screen.classList.add('welcome-exit');
       window.setTimeout(() => screen.remove(), 650);
-      try { sessionStorage.setItem('gumbo-welcome-v1', '1'); } catch (_) {}
     };
     let seen = false;
-    try { seen = sessionStorage.getItem('gumbo-welcome-v1') === '1'; } catch (_) {}
+    try {
+      seen = localStorage.getItem('gumbo-store-entered-v1') === '1'
+        || sessionStorage.getItem('gumbo-welcome-v1') === '1';
+    } catch (_) {}
     if (seen) {
-      // Mesmo quem já viu a abertura aguarda a loja ficar pronta; apenas dispensa a animação.
-      screen.classList.add('welcome-compact-loading');
+      // Depois da primeira entrada, atualizações abrem diretamente a loja.
+      closed = true;
+      window.__GUMBO_STORE_ENTERED__ = true;
+      screen.remove();
+    } else {
+      window.__GUMBO_STORE_ENTERED__ = false;
     }
     if (skip) skip.addEventListener('click', close);
     const subtitle = document.getElementById('welcome-subtitle');
@@ -1215,7 +1228,7 @@
 
   <script
     type="module"
-    src="./app.js?v=gumbov15"
+    src="./app.js?v=gumbov17"
   ></script>
 
   <script>
