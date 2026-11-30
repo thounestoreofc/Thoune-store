@@ -41,19 +41,61 @@ function setHidden(element, hidden) {
   element.setAttribute("aria-hidden", hidden ? "true" : "false");
 }
 
+function ensureInteractionBarrier() {
+  let barrier = $("#gumbo-interaction-barrier");
+  if (!barrier) {
+    barrier = document.createElement("div");
+    barrier.id = "gumbo-interaction-barrier";
+    barrier.setAttribute("aria-hidden", "true");
+    barrier.setAttribute("tabindex", "-1");
+    // Filho direto do body: não fica preso atrás de nenhum bloco da loja.
+    document.body.appendChild(barrier);
+    barrier.addEventListener("wheel", event => event.preventDefault(), { passive: false });
+    barrier.addEventListener("touchmove", event => event.preventDefault(), { passive: false });
+    barrier.addEventListener("pointerdown", event => event.stopPropagation());
+    barrier.addEventListener("click", event => event.stopPropagation());
+  }
+  return barrier;
+}
+
 function syncOverlayLock() {
   const overlays = document.querySelectorAll(
-    "#cart-drawer, #checkout-section, #favorites-panel, #product-modal, #terms-modal"
+    "#cart-drawer, #checkout-section, #favorites-panel, #product-modal, #terms-modal, .account-side-panel, #notifications-global-panel, #order-details-modal"
   );
-  const open = Array.from(overlays).some(el => el.classList.contains("open"));
+  const activeOverlays = Array.from(overlays).filter(el =>
+    el.classList.contains("open") ||
+    el.classList.contains("active") ||
+    el.getAttribute("aria-hidden") === "false"
+  );
+  const open = activeOverlays.length > 0;
+
+  // Barreira de tela inteira: bloqueia qualquer interação com a loja ao fundo.
+  const barrier = ensureInteractionBarrier();
+  barrier.classList.toggle("visible", open);
+  barrier.setAttribute("aria-hidden", open ? "false" : "true");
+
+  // Mantém cada janela acima da barreira, inclusive no celular.
+  activeOverlays.forEach((panel, index) => {
+    panel.style.setProperty("z-index", String(12001 + index), "important");
+  });
+
   document.body.classList.toggle("overlay-lock", open);
   document.body.classList.toggle("purchase-flow-lock", open);
+  document.documentElement.classList.toggle("gumbo-modal-open", open);
+
+  // A loja fica inerte também para teclado e leitores de tela.
+  ["#main-content", ".site-header", "header", ".site-footer", "footer"].forEach(selector => {
+    document.querySelectorAll(selector).forEach(el => {
+      if (open) el.setAttribute("inert", "");
+      else el.removeAttribute("inert");
+    });
+  });
+
   const adVideo = $("#gumbo-ad-video");
   const adBanner = $("#gumbo-ad-tv");
   if (adBanner) adBanner.classList.toggle("gumbo-ad-paused", open);
   if (adVideo) {
     if (open) {
-      // Pausa e desativa controles nativos enquanto QUALQUER painel flutuante estiver aberto.
       adVideo.pause();
       adVideo.controls = false;
       adVideo.removeAttribute("controls");
@@ -65,7 +107,6 @@ function syncOverlayLock() {
     }
   }
 }
-
 function openPanel(element) {
   if (!element) return;
   element.classList.add("open");

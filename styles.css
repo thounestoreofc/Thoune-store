@@ -10835,3 +10835,42 @@ body.purchase-flow-lock .site-footer {
   -webkit-user-select:none !important;
   overscroll-behavior:none !important;
 }
+
+
+/* GUMBO v25 — bloqueio global real, equivalente à tela de abertura. */
+#gumbo-interaction-barrier {
+  position:fixed !important; inset:0 !important; z-index:11999 !important;
+  display:block !important; visibility:hidden !important; opacity:0 !important;
+  pointer-events:none !important; background:rgba(1,12,30,.76) !important;
+  -webkit-backdrop-filter:blur(8px) !important; backdrop-filter:blur(8px) !important;
+  touch-action:none !important; overscroll-behavior:contain !important;
+  transition:opacity .18s ease,visibility .18s ease !important;
+}
+#gumbo-interaction-barrier.visible {
+  visibility:visible !important; opacity:1 !important; pointer-events:auto !important;
+}
+html.gumbo-modal-open, html.gumbo-modal-open body {
+  overflow:hidden !important; overscroll-behavior:none !important;
+}
+body.overlay-lock #main-content,
+body.overlay-lock .site-header,
+body.overlay-lock header,
+body.overlay-lock .site-footer,
+body.overlay-lock footer {
+  pointer-events:none !important; user-select:none !important;
+  -webkit-user-select:none !important; touch-action:none !important;
+}
+body.overlay-lock #gumbo-interaction-barrier { pointer-events:auto !important; }
+#cart-drawer.open,#checkout-section.open,#favorites-panel.open,
+#product-modal.open,#terms-modal.open,.account-side-panel.open,
+#notifications-global-panel.open,#order-details-modal.open {
+  z-index:12001 !important; pointer-events:auto !important;
+}
+#cart-drawer.open .drawer-panel,
+#checkout-section.open .modal-card,
+#product-modal.open .modal-card,
+#terms-modal.open .modal-card,
+#favorites-panel.open .side-panel-inner,
+.account-side-panel.open .side-panel-inner {
+  pointer-events:auto !important; position:relative !important; z-index:12002 !important;
+}
