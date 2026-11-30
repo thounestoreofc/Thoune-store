@@ -10798,3 +10798,40 @@ body.purchase-flow-lock #gumbo-ad-screen { pointer-events:none !important; }
 
 .welcome-retry-note{margin:12px auto 0;max-width:320px;color:#ffd2b0;font-size:12px;line-height:1.5;text-align:center}
 .welcome-retry-note[hidden]{display:none !important}
+
+
+/* GUMBO v24 — barreira contínua durante carrinho, checkout e demais painéis.
+   O anúncio é retirado da camada visual/interativa até o último painel fechar,
+   impedindo controles nativos do vídeo de atravessarem o modal no celular. */
+body.purchase-flow-lock #gumbo-ad-tv {
+  visibility:hidden !important;
+  opacity:0 !important;
+  pointer-events:none !important;
+  user-select:none !important;
+  -webkit-user-select:none !important;
+  touch-action:none !important;
+}
+body.purchase-flow-lock #gumbo-ad-tv *,
+body.purchase-flow-lock #gumbo-ad-screen,
+body.purchase-flow-lock #gumbo-ad-video,
+body.purchase-flow-lock .gumbo-ad-input-shield {
+  pointer-events:none !important;
+  touch-action:none !important;
+}
+body.purchase-flow-lock #gumbo-ad-video {
+  visibility:hidden !important;
+  opacity:0 !important;
+}
+body.purchase-flow-lock {
+  overflow:hidden !important;
+  overscroll-behavior:none !important;
+  touch-action:none !important;
+}
+body.purchase-flow-lock #main-content,
+body.purchase-flow-lock .site-header,
+body.purchase-flow-lock .site-footer {
+  pointer-events:none !important;
+  user-select:none !important;
+  -webkit-user-select:none !important;
+  overscroll-behavior:none !important;
+}

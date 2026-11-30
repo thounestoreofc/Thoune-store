@@ -53,8 +53,12 @@ function syncOverlayLock() {
   if (adBanner) adBanner.classList.toggle("gumbo-ad-paused", open);
   if (adVideo) {
     if (open) {
-      // Evita que controles nativos do navegador/celular fiquem sobre o checkout.
+      // Pausa e desativa controles nativos enquanto QUALQUER painel flutuante estiver aberto.
       adVideo.pause();
+      adVideo.controls = false;
+      adVideo.removeAttribute("controls");
+      adVideo.setAttribute("disablepictureinpicture", "");
+      adVideo.setAttribute("disableremoteplayback", "");
     } else if (gumboStoreEntered && !adVideo.hidden && (adVideo.currentSrc || adVideo.src)) {
       const resume = adVideo.play();
       if (resume && typeof resume.catch === "function") resume.catch(() => {});
@@ -414,11 +418,23 @@ async function openCheckout() {
   const cart = loadCart();
   if (!cart.length) return toast("Adicione pelo menos uma marreta ao carrinho.");
   if (!storeSettings.online) return toast("O atendimento está offline no momento.");
-  // Transição sem sobreposição: fecha o carrinho antes de abrir os dados.
-  // Mantém o carrinho intacto; se o checkout falhar, o cliente pode voltar e tentar novamente.
-  closeCart();
+
+  // Transição atômica: o carrinho é ocultado e o checkout aberto na mesma
+  // operação, sem liberar a barreira nem permitir que o anúncio retome entre os painéis.
+  const cartPanel = $("#cart-drawer");
+  if (cartPanel) {
+    cartPanel.classList.remove("open");
+    cartPanel.classList.add("hidden");
+    cartPanel.setAttribute("aria-hidden", "true");
+  }
   renderCheckout();
-  openPanel($("#checkout-section"));
+  const checkoutPanel = $("#checkout-section");
+  if (checkoutPanel) {
+    checkoutPanel.classList.add("open");
+    checkoutPanel.classList.remove("hidden");
+    checkoutPanel.setAttribute("aria-hidden", "false");
+  }
+  syncOverlayLock();
 }
 
 const GUEST_QUEUE_ACTIVE_STATUSES = [
