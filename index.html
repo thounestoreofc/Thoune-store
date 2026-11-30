@@ -31,7 +31,7 @@
 
   <link
     rel="stylesheet"
-    href="./styles.css?v=gumbov14"
+    href="./styles.css?v=gumbov15"
   >
 
   <style id="thoune-checkout-polish-v1143">
@@ -103,8 +103,14 @@
       <p class="welcome-kicker">FLEE THE FACILITY</p>
       <h1>Gumbo <span>Store</span></h1>
       <p class="welcome-subtitle" id="welcome-subtitle" aria-live="polite">Encontre a marreta que combina com você.</p>
-      <div class="welcome-loader"><span></span></div>
-      <button id="welcome-skip" type="button">Entrar na loja <span aria-hidden="true">→</span></button>
+      <div class="welcome-loading-status" aria-live="polite">
+        <strong id="welcome-loading-label">CARREGANDO LOJA...</strong>
+        <span id="welcome-loading-percent">0%</span>
+      </div>
+      <div class="welcome-loader" role="progressbar" aria-label="Carregamento da loja" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="welcome-progress">
+        <span id="welcome-progress-fill"></span>
+      </div>
+      <button id="welcome-skip" type="button" disabled aria-disabled="true">Preparando loja... <span aria-hidden="true">✦</span></button>
     </div>
   </div>
 
@@ -1133,10 +1139,42 @@
   (() => {
     const screen = document.getElementById('thoune-welcome');
     if (!screen) return;
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let closed = false;
+    const skip = document.getElementById('welcome-skip');
+    const progress = document.getElementById('welcome-progress');
+    const percent = document.getElementById('welcome-loading-percent');
+    const label = document.getElementById('welcome-loading-label');
+    const fill = document.getElementById('welcome-progress-fill');
+    const update = (value, message) => {
+      const n = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+      if (percent) percent.textContent = n + '%';
+      if (fill) fill.style.width = n + '%';
+      if (progress) progress.setAttribute('aria-valuenow', String(n));
+      if (label && message) label.textContent = message;
+    };
+    window.addEventListener('gumbo:loading-progress', event => {
+      const detail = event.detail || {};
+      update(detail.percent, detail.label || 'CARREGANDO LOJA...');
+    });
+    window.addEventListener('gumbo:store-ready', () => {
+      update(100, 'LOJA PRONTA!');
+      if (skip) {
+        skip.disabled = false;
+        skip.removeAttribute('aria-disabled');
+        skip.innerHTML = 'Entrar na loja <span aria-hidden="true">→</span>';
+      }
+    }, { once: true });
+    window.addEventListener('gumbo:store-load-error', () => {
+      if (label) label.textContent = 'ERRO AO PREPARAR A LOJA';
+      if (skip) {
+        skip.disabled = false;
+        skip.removeAttribute('aria-disabled');
+        skip.textContent = 'Tentar novamente';
+        skip.addEventListener('click', () => window.location.reload(), { once: true });
+      }
+    }, { once: true });
     const close = () => {
-      if (closed) return;
+      if (closed || !skip || skip.disabled) return;
       closed = true;
       screen.classList.add('welcome-exit');
       window.setTimeout(() => screen.remove(), 650);
@@ -1144,8 +1182,10 @@
     };
     let seen = false;
     try { seen = sessionStorage.getItem('gumbo-welcome-v1') === '1'; } catch (_) {}
-    if (seen) { screen.remove(); return; }
-    const skip = document.getElementById('welcome-skip');
+    if (seen) {
+      // Mesmo quem já viu a abertura aguarda a loja ficar pronta; apenas dispensa a animação.
+      screen.classList.add('welcome-compact-loading');
+    }
     if (skip) skip.addEventListener('click', close);
     const subtitle = document.getElementById('welcome-subtitle');
     const phrases = [
@@ -1168,7 +1208,6 @@
         }, 220);
       }, 7000);
     }
-    /* A abertura fica visível até o cliente tocar em “Entrar na loja”. */
   })();
   </script>
 
@@ -1176,7 +1215,7 @@
 
   <script
     type="module"
-    src="./app.js?v=gumbov14"
+    src="./app.js?v=gumbov15"
   ></script>
 
   <script>

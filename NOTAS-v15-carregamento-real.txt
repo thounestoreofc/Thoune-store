@@ -1,0 +1,18 @@
+GUMBO STORE V15 — CARREGAMENTO REAL DA LOJA
+
+Base: V14 enviada pelo usuário.
+
+Alterações:
+- A abertura mostra CARREGANDO LOJA e porcentagem atualizada por etapas reais da inicialização.
+- A barra acompanha a conclusão de conexão/configurações, catálogo, carrinho/favoritos, avaliações e anúncios.
+- O botão de entrada fica desabilitado até a inicialização terminar.
+- Se a inicialização falhar, a abertura informa o erro e permite tentar novamente.
+- Quem já viu a abertura nesta sessão também aguarda a loja ficar pronta.
+- Cache dos arquivos atualizado para V15.
+
+Atendimento:
+- Mantido o fluxo da V14: o painel altera public.store_settings e a vitrine lê public_store_settings.
+- O ZIP inclui supabase_v14_atendimento_permissao_view.sql. Para corrigir o erro de permissão de leitura da VIEW, o SQL GRANT desse arquivo precisa ser executado no SQL Editor do projeto Supabase.
+- A confirmação final do atendimento depende de executar o SQL e testar a alteração online/offline no painel e na vitrine publicada. Não afirmar que essa permissão foi aplicada automaticamente.
+
+Validação realizada: app.js passou em node --check; index.html e admin.html passaram na leitura estrutural HTML; ZIP testado sem erros.

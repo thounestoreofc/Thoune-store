@@ -10576,3 +10576,13 @@ body:has(.admin) textarea{
   .gumbo-ad-banner{padding:8px!important;border-radius:19px!important;}
   .gumbo-ad-screen{aspect-ratio:16/9!important;min-height:205px!important;max-height:68svh!important;}
 }
+
+/* Gumbo Store V15 — progresso real da inicialização da vitrine. */
+.welcome-loading-status{display:flex;align-items:center;justify-content:center;gap:12px;width:min(260px,82%);margin:0 auto 9px;color:#d8edff;font-size:11px;font-weight:800;letter-spacing:.12em}
+#welcome-loading-percent{font-variant-numeric:tabular-nums;color:#8fd4ff;min-width:34px;text-align:right}
+.welcome-loader{width:min(260px,82%) !important;height:7px !important;margin:0 auto 20px !important}
+#welcome-progress-fill{width:0;height:100%;transition:width .35s ease !important;animation:none !important}
+#welcome-skip:disabled{opacity:.62;cursor:wait;filter:saturate(.7)}
+.welcome-compact-loading .welcome-subtitle{display:none}
+.welcome-compact-loading .welcome-content{gap:8px}
+@media(prefers-reduced-motion:reduce){#welcome-progress-fill{transition:none !important}}

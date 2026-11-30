@@ -1303,23 +1303,48 @@ function setupEvents() {
 window.addEventListener("error", e => console.error("Thoune Store error:", e.error || e.message));
 window.addEventListener("unhandledrejection", e => console.error("Thoune Store promise error:", e.reason));
 
-async function initialize() {
-  initializeTheme();
-  playOpeningEffect();
-  setupEvents();
-  syncCartUI();
-  await loadStoreSettings();
-  window.setInterval(loadStoreSettings, 20000);
-  await loadProducts();
-  restoreGuestOrderStatus();
-  renderFavoritesPanel();
-  await loadPublicReviews();
-  await loadGumboAds();
-  window.setInterval(loadPublicReviews, 30000);
-  window.setInterval(loadGumboAds, 60000);
+function updateWelcomeLoading(percent, label) {
+  window.dispatchEvent(new CustomEvent("gumbo:loading-progress", {
+    detail: { percent, label }
+  }));
 }
 
-initialize().catch(error => console.error("Erro durante a inicialização da Thoune Store:", error));
+async function initialize() {
+  try {
+    updateWelcomeLoading(4, "PREPARANDO A GUMBO STORE...");
+    initializeTheme();
+    playOpeningEffect();
+    setupEvents();
+    syncCartUI();
+
+    updateWelcomeLoading(16, "CONECTANDO À LOJA...");
+    await loadStoreSettings();
+    window.setInterval(loadStoreSettings, 20000);
+
+    updateWelcomeLoading(38, "CARREGANDO CATÁLOGO...");
+    await loadProducts();
+
+    updateWelcomeLoading(57, "PREPARANDO SEU CARRINHO...");
+    restoreGuestOrderStatus();
+    renderFavoritesPanel();
+
+    updateWelcomeLoading(73, "CARREGANDO AVALIAÇÕES...");
+    await loadPublicReviews();
+
+    updateWelcomeLoading(90, "CARREGANDO ANÚNCIOS...");
+    await loadGumboAds();
+
+    window.setInterval(loadPublicReviews, 30000);
+    window.setInterval(loadGumboAds, 60000);
+    updateWelcomeLoading(100, "LOJA PRONTA!");
+    window.dispatchEvent(new Event("gumbo:store-ready"));
+  } catch (error) {
+    console.error("Erro durante a inicialização da Gumbo Store:", error);
+    window.dispatchEvent(new Event("gumbo:store-load-error"));
+  }
+}
+
+initialize();
 
 /* Gumbo Store — anúncios dinâmicos gerenciados pelo painel administrativo. */
 async function loadGumboAds() {
