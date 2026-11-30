@@ -3862,12 +3862,24 @@ async function toggleService(){
     if (error) throw error;
     if (!data) throw new Error("A configuração de atendimento (id = 1) não foi encontrada.");
     if (Boolean(data.online) !== newStatus) {
-      throw new Error("O Supabase não confirmou a alteração do atendimento.");
+      throw new Error("A tabela store_settings não confirmou a alteração do atendimento.");
     }
 
-    serviceOnline = newStatus;
+    // Confirma também a mesma VIEW que a vitrine consulta antes de informar sucesso.
+    const { data: publicData, error: publicError } = await supabaseClient
+      .from("public_store_settings")
+      .select("id, online")
+      .eq("id", 1)
+      .maybeSingle();
+    if (publicError) throw publicError;
+    if (!publicData) throw new Error("A configuração não foi encontrada em public_store_settings.");
+    if (Boolean(publicData.online) !== newStatus) {
+      throw new Error("A tabela foi atualizada, mas public_store_settings ainda informa outro status. Verifique a definição da VIEW no Supabase.");
+    }
+
+    serviceOnline = Boolean(publicData.online);
     updateServiceUI();
-    alert("Atendimento " + (newStatus ? "online" : "offline") + " salvo. A vitrine será atualizada automaticamente.");
+    alert("Atendimento " + (newStatus ? "online" : "offline") + " confirmado na vitrine. A loja atualizará o status automaticamente.");
   } catch (error) {
     try {
       const { data } = await supabaseClient
