@@ -719,6 +719,40 @@
 
       </div>
 
+      <section class="live-metrics-panel" aria-label="Atividade ao vivo da loja">
+        <div class="live-metrics-heading">
+          <div><p class="eyebrow">MONITORAMENTO AO VIVO</p><h2>Movimento da loja</h2></div>
+          <span class="live-metrics-status"><i></i> Tempo real</span>
+        </div>
+        <div class="live-metrics-grid">
+          <article class="live-metric-card">
+            <span>👥 Visitantes online</span>
+            <strong id="live-visitors-count">—</strong>
+            <small>Pessoas com a loja aberta</small>
+          </article>
+          <article class="live-metric-card">
+            <span>🛒 Em processo de compra</span>
+            <strong id="live-checkout-count">—</strong>
+            <small>Sessões com carrinho ou checkout aberto</small>
+          </article>
+          <article class="live-metric-card">
+            <span>🧾 Pedidos hoje</span>
+            <strong id="live-orders-today">—</strong>
+            <small>Pedidos registrados desde 00h</small>
+          </article>
+          <article class="live-metric-card">
+            <span>🔎 Aguardando conferência</span>
+            <strong id="live-awaiting-verification">—</strong>
+            <small>Comprovantes aguardando análise</small>
+          </article>
+          <article class="live-metric-card">
+            <span>💰 Vendas confirmadas hoje</span>
+            <strong id="live-sales-today">—</strong>
+            <small>Pedidos pagos, em entrega ou entregues</small>
+          </article>
+        </div>
+        <p class="live-metrics-note" id="live-metrics-updated">Conectando ao monitoramento...</p>
+      </section>
 
       <div class="admin-grid">
 
@@ -1748,6 +1782,81 @@ const sections = {
 
 
 /* =========================================================
+   PRESENÇA AO VIVO — sem identificar clientes
+========================================================= */
+let adminLivePresenceChannel = null;
+function startAdminLiveMetrics() {
+  if (adminLivePresenceChannel) return;
+  const visitorsEl = document.querySelector("#live-visitors-count");
+  const checkoutEl = document.querySelector("#live-checkout-count");
+  const updatedEl = document.querySelector("#live-metrics-updated");
+  const renderPresence = () => {
+    if (!adminLivePresenceChannel) return;
+    const presence = adminLivePresenceChannel.presenceState() || {};
+    const sessions = Object.values(presence).flat();
+    const unique = new Map();
+    sessions.forEach((session, index) => {
+      const key = session?.presence_ref || session?.visitor_id || `${index}-${session?.seen_at || ""}`;
+      unique.set(key, session || {});
+    });
+    const values = [...unique.values()];
+    const visitors = values.length;
+    const checkouts = values.filter(session => session.state === "checkout").length;
+    if (visitorsEl) visitorsEl.textContent = String(visitors);
+    if (checkoutEl) checkoutEl.textContent = String(checkouts);
+    if (updatedEl) updatedEl.textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+  };
+  try {
+    adminLivePresenceChannel = supabaseClient
+      .channel("gumbo-store-live-visitors-v1")
+      .on("presence", { event: "sync" }, renderPresence)
+      .on("presence", { event: "join" }, renderPresence)
+      .on("presence", { event: "leave" }, renderPresence)
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") renderPresence();
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          if (updatedEl) updatedEl.textContent = "Monitoramento temporariamente indisponível.";
+        }
+      });
+  } catch (error) {
+    console.warn("Não foi possível iniciar as métricas ao vivo:", error);
+    if (updatedEl) updatedEl.textContent = "Monitoramento indisponível nesta conexão.";
+  }
+}
+
+async function loadAdminOperationalStats() {
+  const ordersTodayEl = document.querySelector("#live-orders-today");
+  const awaitingEl = document.querySelector("#live-awaiting-verification");
+  const salesEl = document.querySelector("#live-sales-today");
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const since = startOfDay.toISOString();
+  try {
+    const [todayResult, awaitingResult] = await Promise.all([
+      supabaseClient.from("orders")
+        .select("id,status,total,created_at", { count: "exact" })
+        .gte("created_at", since),
+      supabaseClient.from("orders")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "awaiting_verification")
+    ]);
+    if (todayResult.error) throw todayResult.error;
+    if (awaitingResult.error) throw awaitingResult.error;
+    const todayOrders = Array.isArray(todayResult.data) ? todayResult.data : [];
+    const paidStatuses = new Set(["payment_confirmed", "awaiting_delivery", "delivered"]);
+    const salesTotal = todayOrders.reduce((sum, order) => (
+      paidStatuses.has(String(order.status || "")) ? sum + (Number(order.total) || 0) : sum
+    ), 0);
+    if (ordersTodayEl) ordersTodayEl.textContent = String(todayResult.count ?? todayOrders.length);
+    if (awaitingEl) awaitingEl.textContent = String(awaitingResult.count ?? 0);
+    if (salesEl) salesEl.textContent = salesTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  } catch (error) {
+    console.warn("Não foi possível atualizar os indicadores administrativos:", error);
+    [ordersTodayEl, awaitingEl, salesEl].forEach(el => { if (el && el.textContent === "—") el.title = "Dados indisponíveis nesta conexão ou pelas permissões atuais."; });
+  }
+}
+
+/* =========================================================
    ACESSO
 ========================================================= */
 
@@ -1767,6 +1876,13 @@ async function checkAdminAccess(){
     loadingScreen.classList.add("hidden");
     accessDenied.classList.add("hidden");
     adminPanel.classList.remove("hidden");
+    startAdminLiveMetrics();
+    loadAdminOperationalStats();
+    if (!window.__gumboAdminStatsTimer) {
+      window.__gumboAdminStatsTimer = window.setInterval(() => {
+        if (!adminPanel.classList.contains("hidden")) loadAdminOperationalStats();
+      }, 30000);
+    }
     return true;
   };
   const withTimeout = (promise, ms = 8000, label = "verificação") => Promise.race([
@@ -4737,6 +4853,29 @@ checkAdminAccess().catch((err) => {
 }
 .admin-page .private-info{background:linear-gradient(145deg,rgba(10,40,82,.9),rgba(3,16,39,.95))!important;}
 .admin-page .danger-button{background:linear-gradient(180deg,#6b2730,#4d1820)!important;color:#fff!important;border-color:rgba(255,120,130,.35)!important;}
+</style>
+
+
+
+<style id="gumbo-live-metrics">
+.live-metrics-panel{
+  margin:24px 0 28px;padding:20px;border:1px solid rgba(74,166,255,.38);
+  border-radius:22px;background:linear-gradient(145deg,rgba(10,39,82,.92),rgba(3,16,39,.96));
+  box-shadow:0 14px 32px rgba(0,0,0,.22),0 0 22px rgba(28,130,255,.08);
+}
+.live-metrics-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.live-metrics-heading .eyebrow{margin:0 0 5px;color:#85c8ff;font-size:11px;letter-spacing:.16em}
+.live-metrics-heading h2{margin:0;color:#f1f8ff;font-size:20px}
+.live-metrics-status{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(62,210,153,.3);border-radius:999px;color:#9af0c7;font-size:12px;white-space:nowrap}
+.live-metrics-status i{width:8px;height:8px;border-radius:50%;background:#35d58b;box-shadow:0 0 10px #35d58b}
+.live-metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.live-metric-card{min-width:0;padding:16px;border:1px solid rgba(74,166,255,.24);border-radius:16px;background:rgba(2,13,32,.72)}
+.live-metric-card span{display:block;color:#b8d8f8;font-size:13px}
+.live-metric-card strong{display:block;margin:7px 0 3px;color:#fff;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.live-metric-card small,.live-metrics-note{color:#8faecc;font-size:11px}
+.live-metrics-note{margin:12px 0 0}
+@media(max-width:760px){.live-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.live-metrics-panel{padding:15px}.live-metrics-grid{gap:8px}.live-metric-card{padding:12px}.live-metric-card strong{font-size:29px}.live-metrics-heading h2{font-size:18px}}
 </style>
 
 </body>

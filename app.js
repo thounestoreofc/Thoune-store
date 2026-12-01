@@ -3,11 +3,40 @@ import { renderProducts, renderCart, updateCartBadge, toast } from "./ui.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Presença em tempo real: conta sessões anônimas por aba, sem coletar nomes,
+// e sinaliza apenas se a pessoa está navegando ou no fluxo de compra.
+const STORE_PRESENCE_CHANNEL = "gumbo-store-live-visitors-v1";
+const storePresenceKey = globalThis.crypto?.randomUUID?.() || `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+let storePresenceChannel = null;
+let storePresenceLastState = "";
+function trackStorePresence(force = false) {
+  if (!storePresenceChannel) return;
+  const state = document.querySelector("#checkout-section.open, #cart-drawer.open")
+    ? "checkout" : "catalog";
+  if (!force && state === storePresenceLastState) return;
+  storePresenceLastState = state;
+  storePresenceChannel.track({ state, seen_at: new Date().toISOString() }).catch?.(() => {});
+}
+function startStorePresence() {
+  if (storePresenceChannel) return;
+  try {
+    storePresenceChannel = supabaseClient.channel(STORE_PRESENCE_CHANNEL, {
+      config: { presence: { key: storePresenceKey } }
+    });
+    storePresenceChannel.subscribe(status => {
+      if (status === "SUBSCRIBED") trackStorePresence(true);
+    });
+  } catch (error) {
+    console.warn("Métricas de presença em tempo real indisponíveis:", error);
+    storePresenceChannel = null;
+  }
+}
 let gumboStoreEntered = window.__GUMBO_STORE_ENTERED__ === true;
 
 window.addEventListener("gumbo:store-entered", () => {
   gumboStoreEntered = true;
-  if (typeof window.__gumboStartAdPlayback === "function" && !document.body.classList.contains("purchase-flow-lock")) window.__gumboStartAdPlayback();
+  if (typeof window.__gumboStartAdPlayback === "function") window.__gumboStartAdPlayback();
 });
 
 let products = [];
@@ -95,6 +124,7 @@ function syncOverlayLock() {
   document.body.classList.toggle("overlay-lock", open);
   document.body.classList.toggle("purchase-flow-lock", open);
   document.documentElement.classList.toggle("gumbo-modal-open", open);
+  trackStorePresence();
 
   ["#main-content", ".site-header", "header", ".site-footer", "footer"].forEach(selector => {
     document.querySelectorAll(selector).forEach(el => {
@@ -107,13 +137,19 @@ function syncOverlayLock() {
   const adBanner = $("#gumbo-ad-tv");
   if (adBanner) adBanner.classList.toggle("gumbo-ad-paused", open);
   if (adVideo) {
-    if (open) {
-      adVideo.pause();
-      adVideo.controls = false;
-      adVideo.removeAttribute("controls");
-    } else if (gumboStoreEntered && !adVideo.hidden && (adVideo.currentSrc || adVideo.src)) {
+    adVideo.controls = false;
+    adVideo.removeAttribute("controls");
+    adVideo.disablePictureInPicture = true;
+    adVideo.setAttribute("disablepictureinpicture", "");
+    // O anúncio não para durante o checkout: somente o áudio é silenciado.
+    adVideo.muted = open;
+    adVideo.defaultMuted = open;
+    if (gumboStoreEntered && !adVideo.hidden && (adVideo.currentSrc || adVideo.src)) {
       const resume = adVideo.play();
-      if (resume && typeof resume.catch === "function") resume.catch(() => {});
+      if (resume && typeof resume.catch === "function") resume.catch(() => {
+        adVideo.muted = true;
+        adVideo.play().catch(() => {});
+      });
     }
   }
 }
@@ -141,6 +177,49 @@ function closeAllPanels() {
 
 function normalizeText(value) {
   return String(value || "").trim();
+}
+
+// O pedido ativo pertence a esta aba do navegador, não a todas as abas/dispositivos.
+// sessionStorage sobrevive a recargas na mesma aba, mas não mistura compras paralelas
+// abertas em outras abas do mesmo aparelho.
+const GUEST_PENDING_ORDER_KEY = "thoune-pending-guest-order";
+const GUEST_DISMISSED_ORDER_KEY = "gumbo-dismissed-guest-order";
+function getPendingGuestOrderId() {
+  try { return sessionStorage.getItem(GUEST_PENDING_ORDER_KEY) || ""; } catch (_) { return ""; }
+}
+// Migra uma única vez o identificador legado do V27 para a aba que primeiro
+// atualizar; outras abas não herdam o pedido antigo por compartilhamento local.
+try {
+  const legacyOrderId = localStorage.getItem(GUEST_PENDING_ORDER_KEY);
+  if (legacyOrderId && !sessionStorage.getItem(GUEST_PENDING_ORDER_KEY)) {
+    sessionStorage.setItem(GUEST_PENDING_ORDER_KEY, legacyOrderId);
+    localStorage.removeItem(GUEST_PENDING_ORDER_KEY);
+  }
+} catch (_) {}
+function setPendingGuestOrderId(orderId) {
+  try {
+    sessionStorage.setItem(GUEST_PENDING_ORDER_KEY, String(orderId));
+    if (sessionStorage.getItem(GUEST_DISMISSED_ORDER_KEY) === String(orderId)) {
+      sessionStorage.removeItem(GUEST_DISMISSED_ORDER_KEY);
+    }
+  } catch (_) {}
+}
+function clearPendingGuestOrderId(orderId = "") {
+  try {
+    const current = getPendingGuestOrderId();
+    if (!orderId || current === String(orderId)) sessionStorage.removeItem(GUEST_PENDING_ORDER_KEY);
+  } catch (_) {}
+}
+function dismissGuestOrderFlow(orderId) {
+  if (!orderId) return;
+  try { sessionStorage.setItem(GUEST_DISMISSED_ORDER_KEY, String(orderId)); } catch (_) {}
+  clearPendingGuestOrderId(orderId);
+  guestOrderSessionToken += 1;
+  guestOrderCancelInProgress = false;
+  stopGuestOrderStatusPolling();
+}
+function wasGuestOrderFlowDismissed(orderId) {
+  try { return sessionStorage.getItem(GUEST_DISMISSED_ORDER_KEY) === String(orderId); } catch (_) { return false; }
 }
 
 function escapeHtml(value) {
@@ -469,6 +548,9 @@ async function openCheckout() {
   const cart = loadCart();
   if (!cart.length) return toast("Adicione pelo menos uma marreta ao carrinho.");
   if (!storeSettings.online) return toast("O atendimento está offline no momento.");
+  // Uma nova sessão de checkout invalida respostas antigas de pedidos anteriores.
+  guestOrderSessionToken += 1;
+  stopGuestOrderStatusPolling();
 
   // Transição atômica: o carrinho é ocultado e o checkout aberto na mesma
   // operação, sem liberar a barreira nem permitir que o anúncio retome entre os painéis.
@@ -544,6 +626,9 @@ function normalizeTikTokUsername(value) {
 }
 
 async function createGuestOrder() {
+  // Não permita que uma consulta atrasada de outro pedido altere este checkout.
+  guestOrderSessionToken += 1;
+  stopGuestOrderStatusPolling();
   if (!storeSettings.online) return setMessage($("#checkout-message"), "A loja está offline no momento.", "error");
   const cart = loadCart();
   if (!cart.length) return setMessage($("#checkout-message"), "Seu carrinho está vazio.", "error");
@@ -602,7 +687,7 @@ async function createGuestOrder() {
 
   guestOrderSessionToken += 1;
   guestOrderCancelInProgress = false;
-  localStorage.setItem("thoune-pending-guest-order", orderId);
+  setPendingGuestOrderId(orderId);
   renderGuestPixPanel(orderId, Number.isFinite(total) ? total : 0, queuePosition);
   toast(`Pedido #${String(orderId).slice(0,8).toUpperCase()} criado. Agora faça o Pix.`);
 }
@@ -695,12 +780,17 @@ function bindGuestProofControls(orderId) {
 }
 
 async function handleGuestPixExit({ openCartAfter = false } = {}) {
-  const orderId = localStorage.getItem("thoune-pending-guest-order");
-  // Só o painel do Pix (antes de pedir verificação) deve ser cancelado ao sair.
-  const cancelButton = $("#guest-cancel-order");
+  const orderId = getPendingGuestOrderId();
+  const cancelButton = $("#guest-cancel-order") || $("#guest-cancel-rejected-order");
   if (orderId && cancelButton && !cancelButton.disabled) {
+    // Antes do comprovante: sair do Pix equivale a cancelar e devolver os itens.
     const cancelled = await cancelGuestOrder(orderId, { silent: true });
     if (!cancelled) return;
+  } else if (orderId) {
+    // Depois do comprovante/na fila/entrega: fecha somente a visualização desta aba.
+    // O pedido continua preservado no banco e no painel administrativo.
+    dismissGuestOrderFlow(orderId);
+    closePanel($("#checkout-section"));
   } else {
     closePanel($("#checkout-section"));
   }
@@ -732,7 +822,7 @@ function wasGuestOrderCancelledLocally(orderId) {
 }
 
 function isCurrentGuestOrder(orderId) {
-  return String(localStorage.getItem("thoune-pending-guest-order") || "") === String(orderId) && !wasGuestOrderCancelledLocally(orderId);
+  return String(getPendingGuestOrderId()) === String(orderId) && !wasGuestOrderCancelledLocally(orderId);
 }
 
 function restoreCancelledCart(orderId) {
@@ -761,8 +851,8 @@ async function cancelGuestOrder(orderId, { silent = false } = {}) {
 
   markGuestOrderCancelledLocally(orderId);
   const cancelToken = ++guestOrderSessionToken;
-  if (localStorage.getItem("thoune-pending-guest-order") === String(orderId)) {
-    localStorage.removeItem("thoune-pending-guest-order");
+  if (getPendingGuestOrderId() === String(orderId)) {
+    clearPendingGuestOrderId();
   }
   stopGuestOrderStatusPolling();
   guestOrderCancelInProgress = true;
@@ -795,7 +885,7 @@ async function cancelGuestOrder(orderId, { silent = false } = {}) {
   if (!success) {
     console.error("cancel_guest_order:", lastError);
     unmarkGuestOrderCancelledLocally(orderId);
-    localStorage.setItem("thoune-pending-guest-order", String(orderId));
+    setPendingGuestOrderId(orderId);
     if (cancelButton) {
       cancelButton.disabled = false;
       cancelButton.textContent = oldCancelText;
@@ -805,6 +895,9 @@ async function cancelGuestOrder(orderId, { silent = false } = {}) {
     return false;
   }
 
+  // O registro administrativo permanece no banco como cancelado. A sessão visual
+  // desta aba é encerrada e não pode restaurar o painel antigo.
+  dismissGuestOrderFlow(orderId);
   // Só devolve os produtos depois que o Supabase confirmar o cancelamento.
   restoreCancelledCart(orderId);
   closePanel($("#checkout-section"));
@@ -823,7 +916,7 @@ async function requestGuestPaymentVerification(orderId) {
     return setMessage(message, data?.message || "Não foi possível avisar a loja. Confirme se o comprovante foi enviado com sucesso e tente novamente.", "error");
   }
 
-  localStorage.setItem("thoune-pending-guest-order", orderId);
+  setPendingGuestOrderId(orderId);
   renderGuestWaitingPanel(orderId);
   toast("Pagamento informado à loja.");
   startGuestOrderStatusPolling(orderId);
@@ -851,7 +944,10 @@ function renderGuestWaitingPanel(orderId, queuePosition = null) {
       <p class="checkout-message" id="guest-order-message" aria-live="polite"></p>
     </div>`;
   resetPanelScroll($("#checkout-section"));
-  $("#guest-finish")?.addEventListener("click", () => closePanel($("#checkout-section")));
+  $("#guest-finish")?.addEventListener("click", () => {
+    dismissGuestOrderFlow(orderId);
+    closePanel($("#checkout-section"));
+  });
 }
 
 function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi localizado.", total = 0) {
@@ -884,7 +980,7 @@ function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi
       <button type="button" class="primary-button full" id="guest-payment-done" disabled style="margin-top:8px;opacity:.55;">Já fiz o Pix — verificar pagamento</button>
       <details class="checkout-collapsible">
         <summary>⚠️ Atenção antes de cancelar <span>Saiba mais</span></summary>
-        <p>Se cancelar este pedido e quiser realizar uma nova compra, atualize o site primeiro. Sem atualizar, o painel de pagamento deste pedido poderá aparecer novamente.</p>
+        <p>Se não pretende continuar com este pedido, use a opção de cancelamento enquanto ela estiver disponível. Depois do envio do comprovante, solicite a verificação do pagamento.</p>
       </details>
       <button type="button" class="secondary-button full" id="guest-cancel-rejected-order" style="margin-top:10px;border-color:#d9534f;color:#d9534f;">❌ Não vou pagar — cancelar pedido</button>
       <button type="button" class="secondary-button full" id="guest-finish" style="margin-top:8px;">Fechar</button>
@@ -892,7 +988,7 @@ function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi
   $("#copy-pix-key-rejected")?.addEventListener("click", copyPixKey);
   bindGuestProofControls(orderId);
   $("#guest-cancel-rejected-order")?.addEventListener("click", () => cancelGuestOrder(orderId));
-  $("#guest-finish")?.addEventListener("click", () => closePanel($("#checkout-section")));
+  $("#guest-finish")?.addEventListener("click", () => handleGuestPixExit());
 }
 
 async function uploadGuestPaymentProof(orderId) {
@@ -976,7 +1072,7 @@ async function uploadGuestPaymentProof(orderId) {
 }
 
 function renderGuestDeliveryPanel(order) {
-  localStorage.setItem("thoune-pending-guest-order", String(order.id));
+  setPendingGuestOrderId(order.id);
   const content = $("#checkout-section .checkout-content");
   if (!content) return;
   const orderShort = String(order.id).slice(0, 8).toUpperCase();
@@ -1052,6 +1148,7 @@ function renderGuestDeliveryPanel(order) {
   $("#guest-finish")?.addEventListener("click", () => {
     // Fechar/copiar o usuário de entrega não significa que o pedido foi entregue.
     // A avaliação só é liberada quando o status real mudar para delivered.
+    dismissGuestOrderFlow(order.id);
     closePanel($("#checkout-section"));
   });
   // Continue checking the order while the delivery panel is open, so an admin
@@ -1075,9 +1172,9 @@ async function pollGuestOrderStatus(orderId) {
   if (guestOrderCancelInProgress || !isCurrentGuestOrder(orderId)) return;
   const { data, error } = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
   // Uma resposta antiga nunca pode reabrir o checkout depois de cancelar ou iniciar outro pedido.
-  if (requestToken !== guestOrderSessionToken || guestOrderCancelInProgress || !isCurrentGuestOrder(orderId)) return;
+  if (requestToken !== guestOrderSessionToken || guestOrderCancelInProgress || !isCurrentGuestOrder(orderId) || wasGuestOrderFlowDismissed(orderId)) return;
   if (error) { console.error("get_guest_order_status:", error); return; }
-  if (!data?.found) { localStorage.removeItem("thoune-pending-guest-order"); stopGuestOrderStatusPolling(); return; }
+  if (!data?.found) { clearPendingGuestOrderId(); stopGuestOrderStatusPolling(); return; }
   const status = String(data.status || "");
   if (status === "payment_confirmed" || status === "awaiting_delivery") {
     try {
@@ -1127,15 +1224,16 @@ function startGuestOrderStatusPolling(orderId) {
 // que o cliente voltar à loja. O UUID e o @ continuam vinculados ao pedido no RPC.
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  const pendingId = localStorage.getItem("thoune-pending-guest-order");
+  trackStorePresence(true);
+  const pendingId = getPendingGuestOrderId();
   if (pendingId) pollGuestOrderStatus(pendingId);
 });
 
 async function restoreGuestOrderStatus() {
   const restoreToken = guestOrderSessionToken;
-  const orderId = localStorage.getItem("thoune-pending-guest-order");
-  if (!orderId || wasGuestOrderCancelledLocally(orderId)) {
-    if (orderId && wasGuestOrderCancelledLocally(orderId)) localStorage.removeItem("thoune-pending-guest-order");
+  const orderId = getPendingGuestOrderId();
+  if (!orderId || wasGuestOrderCancelledLocally(orderId) || wasGuestOrderFlowDismissed(orderId)) {
+    if (orderId && (wasGuestOrderCancelledLocally(orderId) || wasGuestOrderFlowDismissed(orderId))) clearPendingGuestOrderId();
     return;
   }
   const { data, error } = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
@@ -1145,12 +1243,12 @@ async function restoreGuestOrderStatus() {
   if (status === "awaiting_payment") {
     // Pedido antigo pendente: limpa a sessão antes de cancelar no banco,
     // para nunca reabrir o painel de pagamento em uma nova compra.
-    localStorage.removeItem("thoune-pending-guest-order");
+    clearPendingGuestOrderId();
     await cancelGuestOrder(orderId, { silent: true });
     return;
   }
   if (["cancelled", "canceled", "payment_cancelled"].includes(status)) {
-    localStorage.removeItem("thoune-pending-guest-order");
+    clearPendingGuestOrderId();
     return;
   }
   if (status === "delivered") {
@@ -1258,14 +1356,20 @@ function ensureGuestReviewModal() {
   const dismissReview = () => {
     const form = $("#guest-review-form");
     const orderId = form?.dataset.orderId;
-    if (orderId) localStorage.setItem(`thoune-review-dismissed:${orderId}`, "1");
-    localStorage.removeItem("thoune-pending-guest-order");
-    guestOrderSessionToken += 1;
-    guestOrderCancelInProgress = false;
-    stopGuestOrderStatusPolling();
+    if (orderId) dismissGuestOrderFlow(orderId);
+    else {
+      clearPendingGuestOrderId();
+      guestOrderSessionToken += 1;
+      guestOrderCancelInProgress = false;
+      stopGuestOrderStatusPolling();
+    }
     closePanel(modal);
   };
   $("#guest-review-skip")?.addEventListener("click", dismissReview);
+  $("#guest-review-backdrop")?.addEventListener("click", dismissReview);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && modal.classList.contains("open")) dismissReview();
+  });
   $$("#guest-review-modal .guest-review-star").forEach(star => star.addEventListener("click", () => setGuestReviewRating(Number(star.dataset.rating))));
   $("#guest-review-form")?.addEventListener("submit", submitGuestReview);
   return modal;
@@ -1285,7 +1389,7 @@ function setGuestReviewRating(rating) {
 }
 
 function renderGuestDeliveredPanel(order, autoOpen = false) {
-  localStorage.setItem("thoune-pending-guest-order", String(order.id));
+  setPendingGuestOrderId(order.id);
   const modal = ensureGuestReviewModal();
   const when = $("#guest-review-delivered-at");
   if (when) when.textContent = `Entrega concluída em ${order.delivered_at ? formatDate(order.delivered_at) : "data registrada"}`;
@@ -1304,13 +1408,13 @@ function renderGuestDeliveredPanel(order, autoOpen = false) {
     if (textInput) textInput.value = "";
     setGuestReviewRating(0);
   }
-  const dismissed = localStorage.getItem(`thoune-review-dismissed:${order.id}`) === "1";
+  const dismissed = wasGuestOrderFlowDismissed(order.id);
   if (autoOpen && !dismissed) openPanel(modal);
 }
 
 async function openGuestReviewPanel(order) {
   if (await guestHasReview(order.id)) {
-    localStorage.removeItem("thoune-pending-guest-order");
+    clearPendingGuestOrderId();
     toast("Você já avaliou este pedido.");
     return;
   }
@@ -1347,9 +1451,8 @@ async function submitGuestReview(event) {
     return setMessage(message, error?.message || data?.message || "Não foi possível enviar a avaliação.", "error");
   }
 
-  localStorage.removeItem("thoune-pending-guest-order");
+  dismissGuestOrderFlow(orderId);
   localStorage.setItem(`thoune-review-submitted:${orderId}`, "1");
-  stopGuestOrderStatusPolling();
   setMessage(message, "Avaliação enviada para análise. Obrigado! 💙", "success");
   if (button) { button.disabled = true; button.textContent = "Avaliação enviada ✓"; }
   // Fecha o painel automaticamente após o envio confirmado; a confirmação fica visível via toast.
@@ -1477,7 +1580,7 @@ function setupEvents() {
   });
 
 
-  document.addEventListener("keydown", e => { if(e.key === "Escape") { if ($("#checkout-section")?.classList.contains("open") && $("#guest-cancel-order")) { handleGuestPixExit(); } else { closeAllPanels(); } $("#mobile-nav")?.classList.remove("open"); } });
+  document.addEventListener("keydown", e => { if(e.key === "Escape") { if ($("#checkout-section")?.classList.contains("open") && getPendingGuestOrderId()) { handleGuestPixExit(); } else { closeAllPanels(); } $("#mobile-nav")?.classList.remove("open"); } });
   $("#global-panel-backdrop")?.addEventListener("click", closeAllPanels);
 }
 
@@ -1514,6 +1617,7 @@ async function initialize() {
     initializeTheme();
     playOpeningEffect();
     setupEvents();
+    startStorePresence();
     syncCartUI();
 
     updateWelcomeLoading(16, "CONECTANDO À LOJA...");
@@ -1540,7 +1644,6 @@ async function initialize() {
       try {
         supabaseClient.channel("gumbo-store-ads-live")
           .on("postgres_changes", { event: "*", schema: "public", table: "store_ads" }, () => {
-            try { localStorage.removeItem("gumbo-store-ads-cache-v1"); } catch (_) {}
             window.setTimeout(() => { runStartupTask("atualizar anúncio", () => loadGumboAds({ forceFresh: true }), 7000); }, 350);
           })
           .subscribe();
@@ -1584,9 +1687,7 @@ async function loadGumboAds(options = {}) {
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
     let cachedAds = [];
-    if (!forceFresh) {
-      try { cachedAds = JSON.parse(localStorage.getItem("gumbo-store-ads-cache-v1") || "[]"); } catch (_) {}
-    }
+    try { cachedAds = JSON.parse(localStorage.getItem("gumbo-store-ads-cache-v1") || "[]"); } catch (_) {}
     if (error) {
       if (Array.isArray(cachedAds) && cachedAds.length) {
         console.warn("Usando o último anúncio salvo enquanto a conexão é restabelecida.");
@@ -1595,7 +1696,7 @@ async function loadGumboAds(options = {}) {
       } else {
         throw error;
       }
-    } else if ((!Array.isArray(data) || data.length === 0) && Array.isArray(cachedAds) && cachedAds.length) {
+    } else if ((!Array.isArray(data) || data.length === 0) && Array.isArray(cachedAds) && cachedAds.length && !forceFresh) {
       // Algumas sessões recebem uma resposta vazia transitória do PostgREST após
       // atualizar. Preserve o último anúncio conhecido; mudanças administrativas
       // explícitas invalidam esse cache pelo evento Realtime.
@@ -1625,7 +1726,16 @@ async function loadGumboAds(options = {}) {
       return;
     }
 
-    let current = 0;
+    let savedPlayback = null;
+    try { savedPlayback = JSON.parse(sessionStorage.getItem("gumbo-ad-playback-state-v1") || "null"); } catch (_) {}
+    const previousAdUrl = video.dataset.adUrl || video.currentSrc || video.src || savedPlayback?.url || "";
+    const liveTime = Number(video.currentTime) || 0;
+    const previousAdTime = liveTime > 0 ? liveTime : Math.max(0, Number(savedPlayback?.time) || 0);
+    const savedElapsed = liveTime > 0 ? 0 : (savedPlayback?.url === previousAdUrl && savedPlayback?.savedAt
+      ? Math.max(0, (Date.now() - Number(savedPlayback.savedAt)) / 1000) : 0);
+    const previousAdIndex = ads.findIndex(ad => ad.resolved_url === previousAdUrl);
+    video.dataset.adCount = String(ads.length);
+    let current = previousAdIndex >= 0 ? previousAdIndex : 0;
     const playAd = (index, autoplay = false) => {
       current = (index + ads.length) % ads.length;
       const ad = ads[current];
@@ -1635,6 +1745,19 @@ async function loadGumboAds(options = {}) {
         video.pause();
         video.src = nextUrl;
         video.load();
+        if (index === previousAdIndex && previousAdTime > 0) {
+          const restoreTime = () => {
+            if (Number.isFinite(video.duration) && video.duration > 0) {
+              const expected = previousAdTime + savedElapsed;
+              const target = ads.length === 1
+                ? expected % video.duration
+                : Math.min(expected, Math.max(0, video.duration - 0.25));
+              video.currentTime = Math.max(0, Math.min(target, Math.max(0, video.duration - 0.25)));
+            }
+            video.removeEventListener("loadedmetadata", restoreTime);
+          };
+          video.addEventListener("loadedmetadata", restoreTime);
+        }
       }
       // O vídeo é uma peça publicitária passiva: sem controles do visitante.
       video.controls = false;
@@ -1660,18 +1783,58 @@ async function loadGumboAds(options = {}) {
       empty.hidden = true;
       video.hidden = false;
       screen.classList.add("has-ad-video");
-      if (autoplay && gumboStoreEntered && !document.body.classList.contains("purchase-flow-lock") && !document.body.classList.contains("overlay-lock")) {
-        video.muted = false;
-        video.defaultMuted = false;
-        const startWithAudio = video.play();
-        if (startWithAudio && typeof startWithAudio.catch === "function") {
-          startWithAudio.catch(() => {
+      if (autoplay && gumboStoreEntered) {
+        const checkoutOpen = document.body.classList.contains("purchase-flow-lock") || document.body.classList.contains("overlay-lock");
+        video.muted = checkoutOpen;
+        video.defaultMuted = checkoutOpen;
+        const startPlayback = video.play();
+        if (startPlayback && typeof startPlayback.catch === "function") {
+          startPlayback.catch(() => {
             video.muted = true;
             video.play().catch(() => {});
           });
         }
       }
     };
+
+    const saveAdPlaybackPosition = () => {
+      const url = video.dataset.adUrl || video.currentSrc || video.src || "";
+      if (!url || !Number.isFinite(video.currentTime)) return;
+      try {
+        sessionStorage.setItem("gumbo-ad-playback-state-v1", JSON.stringify({
+          url, time: Number(video.currentTime) || 0, savedAt: Date.now()
+        }));
+      } catch (_) {}
+    };
+    if (video.dataset.playbackPersistenceBound !== "true") {
+      video.dataset.playbackPersistenceBound = "true";
+      let lastSavedAt = 0;
+      video.addEventListener("timeupdate", () => {
+        if (Date.now() - lastSavedAt < 2500) return;
+        lastSavedAt = Date.now();
+        saveAdPlaybackPosition();
+      });
+      window.addEventListener("pagehide", saveAdPlaybackPosition);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") saveAdPlaybackPosition();
+        else {
+          const state = (() => { try { return JSON.parse(sessionStorage.getItem("gumbo-ad-playback-state-v1") || "null"); } catch (_) { return null; } })();
+          const currentUrl = video.dataset.adUrl || video.currentSrc || video.src || "";
+          if (state?.url === currentUrl && Number.isFinite(video.duration) && video.duration > 0) {
+            const expected = Number(state.time || 0) + Math.max(0, (Date.now() - Number(state.savedAt || Date.now())) / 1000);
+            if (expected > video.currentTime + 2) {
+              video.currentTime = Number(video.dataset.adCount) === 1 ? expected % video.duration : Math.min(expected, video.duration - 0.25);
+            }
+          }
+          if (gumboStoreEntered && !video.hidden && (video.currentSrc || video.src)) {
+            const locked = document.body.classList.contains("purchase-flow-lock") || document.body.classList.contains("overlay-lock");
+            video.muted = locked;
+            video.defaultMuted = locked;
+            video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+          }
+        }
+      });
+    }
 
     video.onerror = () => {
       console.warn("Falha ao reproduzir o vídeo de anúncio:", video.currentSrc || video.src);
@@ -1696,14 +1859,10 @@ async function loadGumboAds(options = {}) {
     }
     // Prepara o anúncio sem reproduzir som ou imagem antes da entrada.
     window.__gumboStartAdPlayback = () => {
-      if (document.body.classList.contains("purchase-flow-lock") || document.body.classList.contains("overlay-lock")) {
-        video.pause();
-        return;
-      }
-      if (!video.hidden && (video.currentSrc || video.src)) playAd(0, true);
+      if (!video.hidden && (video.currentSrc || video.src)) playAd(current, true);
     };
     if (gumboStoreEntered) window.__gumboStartAdPlayback();
-    else playAd(0, false);
+    else playAd(current, false);
   } catch (error) {
     console.warn("Não foi possível atualizar os anúncios da Gumbo Store:", error);
     // Uma falha temporária de rede não deve apagar um anúncio que já estava tocando.

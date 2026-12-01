@@ -12,3 +12,12 @@
 10. Se aparecer erro de permissão no painel, não tente remover RLS: execute a auditoria SQL e confira as políticas e o papel admin.
 
 **Importante:** não foi possível testar deploy nem integração com o Supabase remoto a partir deste ambiente. A publicação deve ser validada no seu repositório e projeto reais.
+
+
+## Testes adicionais da V28
+- Abra duas abas no mesmo navegador e confirme que os pedidos não compartilham o painel ativo.
+- Feche Pix/espera/recusa/entrega/avaliação e confirme que a visualização encerrada não reaparece após recarga na mesma aba.
+- Durante o checkout, confirme que o anúncio continua sem áudio; ao fechar a compra, confirme que o áudio pode voltar.
+- Confira no ADM os cartões de visitantes online, compras em andamento, pedidos do dia, comprovantes pendentes e vendas confirmadas.
+- A contagem ao vivo é de sessões/abas, não de pessoas únicas.
+- Consulte `ALTERACOES_v1192.md` para os limites técnicos de execução de anúncios com o site fechado e para as etapas de segurança backend ainda necessárias.

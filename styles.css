@@ -10936,3 +10936,24 @@ body.purchase-flow-lock #gumbo-ad-tv .gumbo-ad-input-shield {
   display:block !important; visibility:visible !important; opacity:1 !important;
   pointer-events:auto !important; z-index:20 !important;
 }
+
+
+/* GUMBO V28 — player publicitário sem controles flutuantes e sem PiP. */
+#gumbo-ad-video{
+  pointer-events:none!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+}
+#gumbo-ad-video::-webkit-media-controls,
+#gumbo-ad-video::-webkit-media-controls-enclosure,
+#gumbo-ad-video::-webkit-media-controls-panel,
+#gumbo-ad-video::-webkit-media-controls-overlay-play-button,
+#gumbo-ad-video::-webkit-media-controls-fullscreen-button,
+#gumbo-ad-video::-webkit-media-controls-picture-in-picture-button,
+#gumbo-ad-video::-webkit-media-controls-toggle-closed-captions-button{
+  display:none!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  -webkit-appearance:none!important;
+}
+.gumbo-ad-input-shield{pointer-events:auto!important;touch-action:pan-y!important}

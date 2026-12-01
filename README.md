@@ -89,3 +89,20 @@ Consulte `ALTERACOES_v1180.md` e execute a migração `supabase_v1180_gumbo_stor
 - Atualizada a RPC `get_guest_order_status` para retornar `total` e liberar o usuário de entrega apenas quando `payments.status = 'confirmed'`.
 
 **Ação obrigatória no Supabase:** execute o arquivo `supabase_v1190_checkout_security.sql` atualizado uma vez no SQL Editor. Consulte `ALTERACOES_v1191.md`.
+
+
+## Gumbo Store V28 / v1192 — isolamento de sessões, anúncios e painel ao vivo
+
+- O identificador do pedido em andamento passou a usar `sessionStorage` por aba do navegador, evitando que duas abas do mesmo aparelho compartilhem automaticamente o mesmo pedido.
+- Fechar a tela de Pix, pagamento recusado, espera ou entrega encerra a visualização daquela sessão; respostas antigas de consultas não podem reabrir a tela depois do fechamento.
+- Cancelamento confirmado limpa a sessão visual e preserva o registro administrativo do pedido como cancelado. Os itens do carrinho continuam sendo restaurados somente após confirmação do Supabase.
+- O anúncio continua reproduzindo sem áudio durante carrinho/checkout e tenta retomar sua posição aproximada após recarga/retorno na mesma aba.
+- Atualizações periódicas do catálogo de anúncios preservam o vídeo atual em vez de reiniciar sempre no primeiro anúncio. A última lista válida fica disponível como fallback em falhas de rede.
+- O painel ADM ganhou indicadores de visitantes/sessões online, sessões no carrinho/checkout, pedidos do dia, comprovantes aguardando conferência e vendas confirmadas do dia.
+- A presença ao vivo usa Supabase Realtime Presence; as métricas contam sessões/abas conectadas, não pessoas únicas identificadas.
+
+### Limites e validações necessárias
+- Nenhum navegador executa vídeo continuamente depois que o site é fechado ou quando o sistema encerra/suspende o processo. A V28 salva a posição e tenta avançar o tempo estimado ao retornar na mesma aba; uma linha do tempo realmente global entre dispositivos exigiria agendamento/relógio no backend.
+- O isolamento no `sessionStorage` separa abas e dispositivos no frontend, mas não substitui autorização por token no backend. As RPCs públicas atuais ainda recebem UUID do pedido; para uma barreira de acesso forte por cliente, será necessária uma migração coordenada de token por pedido em todas as RPCs relacionadas, após auditoria das definições remotas.
+- A contagem online depende de Supabase Realtime Presence. Os indicadores de pedidos/vendas dependem de a sessão administrativa ter permissão de leitura na tabela `orders`; em caso de bloqueio, os cartões permanecem indisponíveis sem afetar o restante do painel.
+- Não foi executado SQL nesta versão. As alterações são de frontend e usam as tabelas/RPCs existentes.
