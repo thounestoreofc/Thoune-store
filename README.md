@@ -77,3 +77,15 @@ Consulte `ALTERACOES_v1180.md` e execute a migração `supabase_v1180_gumbo_stor
 - Cache local do último anúncio ativo para recuperar a exibição se a consulta ao Supabase falhar temporariamente.
 
 **Migração obrigatória do Supabase:** execute `supabase_v1190_checkout_security.sql` no SQL Editor antes de publicar esta versão. Sem a migração, a função pública antiga pode continuar retornando o usuário de entrega.
+
+
+## Gumbo Store v1191 — ajustes visuais, anúncios e valor do Pix
+
+- Darwin lateral do QR Code substituído pela imagem fornecida, com fundo verde removido e transparência.
+- Removido o X do cabeçalho do checkout; o fluxo mantém os controles inferiores de retorno/fechamento.
+- Ocultado o cartão de placeholder da seção de avaliações.
+- Cache do último anúncio preservado diante de resposta vazia/falha transitória; eventos Realtime invalidam o cache quando o administrador altera anúncios.
+- A tela de pagamento não recebido exibe o total do pedido.
+- Atualizada a RPC `get_guest_order_status` para retornar `total` e liberar o usuário de entrega apenas quando `payments.status = 'confirmed'`.
+
+**Ação obrigatória no Supabase:** execute o arquivo `supabase_v1190_checkout_security.sql` atualizado uma vez no SQL Editor. Consulte `ALTERACOES_v1191.md`.

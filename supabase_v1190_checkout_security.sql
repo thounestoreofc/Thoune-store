@@ -1,8 +1,8 @@
--- Gumbo Store v1190 — proteção do usuário de entrega no checkout público.
+-- Gumbo Store v1191 — proteção do usuário de entrega e valor do Pix no status público.
 -- Execute UMA vez no SQL Editor do mesmo projeto Supabase conectado à loja.
 -- O usuário do bot deixa de ser enviado nas configurações públicas e só é
--- incluído no status de um pedido depois que o comprovante for enviado ou
--- que o pagamento for confirmado pelo painel administrativo.
+-- incluído no status de um pedido somente depois que o pagamento for confirmado
+-- pelo painel administrativo.
 
 -- 1) Configurações públicas: chave Pix e opções do checkout continuam disponíveis,
 -- mas o nome de usuário do bot NÃO é mais retornado nesta RPC.
@@ -29,9 +29,9 @@ revoke all on function public.get_public_checkout_settings() from public;
 grant execute on function public.get_public_checkout_settings() to anon, authenticated;
 
 -- 2) Status público do pedido: não retorna delivery_username (usuário Roblox do
--- comprador) nem o usuário do bot antes do comprovante ou da confirmação.
--- O bot é liberado se existir comprovante vinculado OU se o pagamento estiver
--- confirmado/na fila de entrega. O dado vem diretamente da configuração ADM.
+-- comprador) nem o usuário do bot antes da confirmação do pagamento.
+-- O bot só é liberado quando existe pagamento com status 'confirmed'.
+-- Enviar comprovante, por si só, nunca libera o nome do bot.
 create or replace function public.get_guest_order_status(p_order_id uuid)
 returns jsonb
 language sql
@@ -43,16 +43,16 @@ as $$
     'found', true,
     'id', o.id,
     'status', o.status,
+    'total', o.total,
     'tiktok_username', o.tiktok_username,
     'rejection_reason', o.rejection_reason,
     'delivered_at', o.delivered_at,
     'delivery_bot_username', case
-      when o.status in ('payment_confirmed', 'awaiting_delivery', 'delivered')
-        or exists (
-          select 1 from public.payments p
-          where p.order_id = o.id
-            and nullif(trim(coalesce(p.payment_proof_path, '')), '') is not null
-        )
+      when exists (
+        select 1 from public.payments p
+        where p.order_id = o.id
+          and p.status = 'confirmed'
+      )
         then coalesce((select s.delivery_bot_username from public.store_settings s where s.id = 1), '')
       else null
     end,
@@ -80,7 +80,7 @@ grant execute on function public.get_guest_order_status(uuid) to anon, authentic
 select public.get_public_checkout_settings();
 
 -- 4) Conferência manual de segurança:
--- Para pedidos sem comprovante e ainda não confirmados, o campo
--- delivery_bot_username retornado por get_guest_order_status deve ser null.
--- Depois que payment_proof_path for preenchido, ou após payment_confirmed /
--- awaiting_delivery / delivered, deve conter o usuário cadastrado no ADM.
+-- Para pedidos sem payment.status = confirmed, o campo delivery_bot_username
+-- deve ser null, mesmo que exista payment_proof_path ou que o cliente envie comprovante.
+-- Depois que o administrador confirmar o pagamento, o nome é liberado apenas
+-- para o UUID desse pedido. A RPC também retorna orders.total para mostrar o valor do Pix.

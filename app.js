@@ -854,7 +854,7 @@ function renderGuestWaitingPanel(orderId, queuePosition = null) {
   $("#guest-finish")?.addEventListener("click", () => closePanel($("#checkout-section")));
 }
 
-function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi localizado.") {
+function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi localizado.", total = 0) {
   const content = $("#checkout-section .checkout-content");
   if (!content) return;
   content.innerHTML = `
@@ -862,6 +862,7 @@ function renderGuestPaymentRejectedPanel(orderId, reason = "O pagamento não foi
       <div style="font-size:42px;margin-bottom:10px;">⚠️</div>
       <p class="eyebrow">PAGAMENTO NÃO RECEBIDO</p>
       <h2 style="margin:8px 0;">Precisamos do Pix para fazer a entrega</h2>
+      <div class="checkout-total guest-pix-amount" style="margin:18px 0;"><span>Valor do Pix</span><strong>${money(Number(total) || 0)}</strong></div>
       <p>${escapeHtml(reason)}</p>
       <details class="checkout-collapsible">
         <summary>💳 Como realizar o pagamento? <span>Saiba mais</span></summary>
@@ -1098,7 +1099,7 @@ async function pollGuestOrderStatus(orderId) {
     const sameRejectedOrder = rejectedPanel?.dataset.orderId === String(orderId)
       && Boolean($("#guest-proof-file"));
     if (!sameRejectedOrder) {
-      renderGuestPaymentRejectedPanel(orderId, data.rejection_reason || "O Pix ainda não foi localizado pela loja.");
+      renderGuestPaymentRejectedPanel(orderId, data.rejection_reason || "O Pix ainda não foi localizado pela loja.", Number(data.total) || 0);
     }
     return;
   }
@@ -1169,7 +1170,7 @@ async function restoreGuestOrderStatus() {
     return;
   }
   if (status === "awaiting_verification" || status === "payment_rejected") {
-    if (status === "payment_rejected") renderGuestPaymentRejectedPanel(orderId, data.rejection_reason || "O Pix ainda não foi localizado pela loja.");
+    if (status === "payment_rejected") renderGuestPaymentRejectedPanel(orderId, data.rejection_reason || "O Pix ainda não foi localizado pela loja.", Number(data.total) || 0);
     else renderGuestWaitingPanel(orderId, Number(data.queue_position));
     startGuestOrderStatusPolling(orderId);
   }
@@ -1539,7 +1540,8 @@ async function initialize() {
       try {
         supabaseClient.channel("gumbo-store-ads-live")
           .on("postgres_changes", { event: "*", schema: "public", table: "store_ads" }, () => {
-            window.setTimeout(() => { runStartupTask("atualizar anúncio", loadGumboAds, 7000); }, 350);
+            try { localStorage.removeItem("gumbo-store-ads-cache-v1"); } catch (_) {}
+            window.setTimeout(() => { runStartupTask("atualizar anúncio", () => loadGumboAds({ forceFresh: true }), 7000); }, 350);
           })
           .subscribe();
       } catch (error) { console.warn("Atualização automática de anúncios indisponível:", error); }
@@ -1555,7 +1557,8 @@ async function initialize() {
 initialize();
 
 /* Gumbo Store — anúncios dinâmicos gerenciados pelo painel administrativo. */
-async function loadGumboAds() {
+async function loadGumboAds(options = {}) {
+  const forceFresh = options.forceFresh === true;
   const video = document.querySelector("#gumbo-ad-video");
   const empty = document.querySelector("#gumbo-ad-empty");
   const screen = document.querySelector("#gumbo-ad-screen");
@@ -1580,9 +1583,11 @@ async function loadGumboAds() {
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
-    if (error) {
-      let cachedAds = [];
+    let cachedAds = [];
+    if (!forceFresh) {
       try { cachedAds = JSON.parse(localStorage.getItem("gumbo-store-ads-cache-v1") || "[]"); } catch (_) {}
+    }
+    if (error) {
       if (Array.isArray(cachedAds) && cachedAds.length) {
         console.warn("Usando o último anúncio salvo enquanto a conexão é restabelecida.");
         data = cachedAds;
@@ -1590,6 +1595,12 @@ async function loadGumboAds() {
       } else {
         throw error;
       }
+    } else if ((!Array.isArray(data) || data.length === 0) && Array.isArray(cachedAds) && cachedAds.length) {
+      // Algumas sessões recebem uma resposta vazia transitória do PostgREST após
+      // atualizar. Preserve o último anúncio conhecido; mudanças administrativas
+      // explícitas invalidam esse cache pelo evento Realtime.
+      console.warn("Consulta retornou vazia; mantendo temporariamente o último anúncio carregado.");
+      data = cachedAds;
     }
 
     const ads = (Array.isArray(data) ? data : []).map(ad => {
@@ -1604,7 +1615,7 @@ async function loadGumboAds() {
 
     if (ads.length) {
       try { localStorage.setItem("gumbo-store-ads-cache-v1", JSON.stringify(ads)); } catch (_) {}
-    } else {
+    } else if (forceFresh) {
       try { localStorage.removeItem("gumbo-store-ads-cache-v1"); } catch (_) {}
     }
 

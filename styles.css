@@ -10922,3 +10922,17 @@ body.overlay-lock, body.purchase-flow-lock { touch-action: auto !important; }
   overscroll-behavior: contain !important;
   -webkit-overflow-scrolling: touch !important;
 }
+
+
+/* GUMBO v27 — esconder o cartão de placeholder da seção de avaliações. */
+#reviews-empty { display:none !important; }
+
+/* GUMBO v27 — controles nativos do player não devem surgir durante o checkout. */
+#gumbo-ad-tv video::-webkit-media-controls-fullscreen-button,
+#gumbo-ad-tv video::-webkit-media-controls-picture-in-picture-button,
+#gumbo-ad-tv video::-webkit-media-controls-overlay-play-button,
+#gumbo-ad-tv video::-webkit-media-controls-enclosure { display:none !important; -webkit-appearance:none !important; }
+body.purchase-flow-lock #gumbo-ad-tv .gumbo-ad-input-shield {
+  display:block !important; visibility:visible !important; opacity:1 !important;
+  pointer-events:auto !important; z-index:20 !important;
+}
