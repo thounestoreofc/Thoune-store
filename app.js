@@ -1,4 +1,4 @@
-import { loadCart, orderText, clearCart, money } from "./cart.js";
+import { loadCart, orderText, clearCart, saveCart, money } from "./cart.js";
 import { renderProducts, renderCart, updateCartBadge, toast } from "./ui.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
@@ -7,7 +7,7 @@ let gumboStoreEntered = window.__GUMBO_STORE_ENTERED__ === true;
 
 window.addEventListener("gumbo:store-entered", () => {
   gumboStoreEntered = true;
-  if (typeof window.__gumboStartAdPlayback === "function") window.__gumboStartAdPlayback();
+  if (typeof window.__gumboStartAdPlayback === "function" && !document.body.classList.contains("purchase-flow-lock")) window.__gumboStartAdPlayback();
 });
 
 let products = [];
@@ -48,42 +48,54 @@ function ensureInteractionBarrier() {
     barrier.id = "gumbo-interaction-barrier";
     barrier.setAttribute("aria-hidden", "true");
     barrier.setAttribute("tabindex", "-1");
-    // Filho direto do body: não fica preso atrás de nenhum bloco da loja.
     document.body.appendChild(barrier);
-    barrier.addEventListener("wheel", event => event.preventDefault(), { passive: false });
-    barrier.addEventListener("touchmove", event => event.preventDefault(), { passive: false });
-    barrier.addEventListener("pointerdown", event => event.stopPropagation());
-    barrier.addEventListener("click", event => event.stopPropagation());
+    ["wheel", "touchmove", "touchstart", "pointerdown", "pointerup", "click", "contextmenu"].forEach(type => {
+      barrier.addEventListener(type, event => {
+        if (type === "wheel" || type === "touchmove" || type === "touchstart") event.preventDefault();
+        event.stopPropagation();
+      }, { passive: false });
+    });
   }
   return barrier;
 }
 
+function resetPanelScroll(element) {
+  if (!element) return;
+  const reset = () => {
+    element.scrollTop = 0;
+    element.querySelectorAll(".modal-card, .drawer-panel, .side-panel-inner, .checkout-content, .cart-items, .guest-review-content").forEach(node => {
+      node.scrollTop = 0;
+    });
+  };
+  reset();
+  window.requestAnimationFrame(reset);
+}
+
 function syncOverlayLock() {
   const overlays = document.querySelectorAll(
-    "#cart-drawer, #checkout-section, #favorites-panel, #product-modal, #terms-modal, .account-side-panel, #notifications-global-panel, #order-details-modal"
+    "#cart-drawer, #checkout-section, #favorites-panel, #product-modal, #terms-modal, .account-side-panel, #notifications-global-panel, #order-details-modal, .modal-shell.open, .side-panel.open"
   );
   const activeOverlays = Array.from(overlays).filter(el =>
-    el.classList.contains("open") ||
-    el.classList.contains("active") ||
-    el.getAttribute("aria-hidden") === "false"
+    el.classList.contains("open") || el.classList.contains("active") || el.getAttribute("aria-hidden") === "false"
   );
   const open = activeOverlays.length > 0;
 
-  // Barreira de tela inteira: bloqueia qualquer interação com a loja ao fundo.
   const barrier = ensureInteractionBarrier();
   barrier.classList.toggle("visible", open);
   barrier.setAttribute("aria-hidden", open ? "false" : "true");
+  barrier.style.setProperty("z-index", "2147483000", "important");
 
-  // Mantém cada janela acima da barreira, inclusive no celular.
-  activeOverlays.forEach((panel, index) => {
-    panel.style.setProperty("z-index", String(12001 + index), "important");
+  activeOverlays.forEach(panel => {
+    panel.style.setProperty("z-index", "2147483001", "important");
+    panel.querySelectorAll(".modal-card, .drawer-panel, .side-panel-inner").forEach(card => {
+      card.style.setProperty("z-index", "2147483002", "important");
+    });
   });
 
   document.body.classList.toggle("overlay-lock", open);
   document.body.classList.toggle("purchase-flow-lock", open);
   document.documentElement.classList.toggle("gumbo-modal-open", open);
 
-  // A loja fica inerte também para teclado e leitores de tela.
   ["#main-content", ".site-header", "header", ".site-footer", "footer"].forEach(selector => {
     document.querySelectorAll(selector).forEach(el => {
       if (open) el.setAttribute("inert", "");
@@ -99,8 +111,6 @@ function syncOverlayLock() {
       adVideo.pause();
       adVideo.controls = false;
       adVideo.removeAttribute("controls");
-      adVideo.setAttribute("disablepictureinpicture", "");
-      adVideo.setAttribute("disableremoteplayback", "");
     } else if (gumboStoreEntered && !adVideo.hidden && (adVideo.currentSrc || adVideo.src)) {
       const resume = adVideo.play();
       if (resume && typeof resume.catch === "function") resume.catch(() => {});
@@ -113,6 +123,7 @@ function openPanel(element) {
   element.classList.remove("hidden");
   element.setAttribute("aria-hidden", "false");
   syncOverlayLock();
+  resetPanelScroll(element);
 }
 
 function closePanel(element) {
@@ -205,7 +216,6 @@ async function loadStoreSettings() {
     storeSettings = {
       ...storeSettings,
       pix_key: publicSettings?.pix_key || "",
-      delivery_bot_username: publicSettings?.delivery_bot_username || "",
       delivery_bot_url: publicSettings?.delivery_bot_url || "",
       join_open: publicSettings?.join_open !== false,
       discount_percent: Number(publicSettings?.discount_percent) || 0,
@@ -476,6 +486,7 @@ async function openCheckout() {
     checkoutPanel.setAttribute("aria-hidden", "false");
   }
   syncOverlayLock();
+  resetPanelScroll(checkoutPanel);
 }
 
 const GUEST_QUEUE_ACTIVE_STATUSES = [
@@ -580,6 +591,10 @@ async function createGuestOrder() {
     if (!queueResult.error) queuePosition = Number(queueResult.data);
   } catch (queueError) { console.error("get_guest_order_queue_position:", queueError); }
 
+  // Guarda os itens deste pedido para restaurá-los caso o cliente cancele o Pix.
+  try {
+    sessionStorage.setItem("gumbo-cancel-cart-snapshot", JSON.stringify({ orderId: String(orderId), items: cart }));
+  } catch (snapshotError) { console.warn("Não foi possível guardar a cópia temporária do carrinho:", snapshotError); }
   clearCart();
   syncCartUI();
   renderCart([]);
@@ -630,6 +645,7 @@ function renderGuestPixPanel(orderId, total, queuePosition = null) {
       <button type="button" class="secondary-button full" id="guest-finish" style="margin-top:8px;">Fechar</button>
       <p class="checkout-message" id="guest-order-message" aria-live="polite"></p>
     </div>`;
+  resetPanelScroll($("#checkout-section"));
   $("#copy-pix-key-success")?.addEventListener("click", copyPixKey);
   bindGuestProofControls(orderId);
   $("#guest-cancel-order")?.addEventListener("click", () => cancelGuestOrder(orderId));
@@ -705,6 +721,12 @@ function markGuestOrderCancelledLocally(orderId) {
   sessionStorage.setItem("thoune-cancelled-guest-orders", JSON.stringify([...ids]));
 }
 
+function unmarkGuestOrderCancelledLocally(orderId) {
+  const ids = getCancelledGuestOrderIds();
+  ids.delete(String(orderId));
+  sessionStorage.setItem("thoune-cancelled-guest-orders", JSON.stringify([...ids]));
+}
+
 function wasGuestOrderCancelledLocally(orderId) {
   return getCancelledGuestOrderIds().has(String(orderId));
 }
@@ -713,59 +735,55 @@ function isCurrentGuestOrder(orderId) {
   return String(localStorage.getItem("thoune-pending-guest-order") || "") === String(orderId) && !wasGuestOrderCancelledLocally(orderId);
 }
 
+function restoreCancelledCart(orderId) {
+  try {
+    const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
+    if (snapshot?.orderId !== String(orderId) || !Array.isArray(snapshot.items)) return;
+    const currentCart = loadCart();
+    const merged = [...snapshot.items];
+    currentCart.forEach(item => {
+      const found = merged.find(entry => String(entry.id) === String(item.id));
+      if (found) found.qty = Math.max(1, Number(found.qty) || 1) + Math.max(1, Number(item.qty) || 1);
+      else merged.push(item);
+    });
+    saveCart(merged);
+    sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+    syncCartUI();
+    renderCart(merged);
+  } catch (restoreError) {
+    console.warn("Não foi possível restaurar o carrinho cancelado:", restoreError);
+  }
+}
+
 async function cancelGuestOrder(orderId, { silent = false } = {}) {
   if (!orderId) return false;
-  if (!silent && !window.confirm("Deseja cancelar este pedido? Ele sairá da fila e você poderá fazer uma nova compra. Se você já pagou o Pix, não cancele: envie o comprovante e solicite a verificação.")) return false;
+  if (!silent && !window.confirm("Deseja cancelar este pedido? Ele sairá da fila e os produtos voltarão ao seu carrinho para você poder continuar comprando.")) return false;
 
-  // Marca como cancelado localmente antes de qualquer resposta assíncrona.
-  // Isso impede que uma consulta antiga do polling reabra o painel depois do cancelamento.
   markGuestOrderCancelledLocally(orderId);
   const cancelToken = ++guestOrderSessionToken;
-
-  // Cancela a sessão local IMEDIATAMENTE. Assim o pedido antigo nunca
-  // reaparece quando o cliente iniciar uma nova compra, mesmo enquanto
-  // o Supabase termina a operação em segundo plano.
-  const currentPending = localStorage.getItem("thoune-pending-guest-order");
-  if (currentPending === String(orderId)) {
+  if (localStorage.getItem("thoune-pending-guest-order") === String(orderId)) {
     localStorage.removeItem("thoune-pending-guest-order");
   }
   stopGuestOrderStatusPolling();
   guestOrderCancelInProgress = true;
 
-  // Fecha o painel imediatamente. Não deixa o cliente preso em
-  // "Cancelando pedido..." nem bloqueia uma nova compra.
-  const checkoutPanel = $("#checkout-section");
-  if (checkoutPanel) {
-    checkoutPanel.classList.remove("open");
-    checkoutPanel.classList.add("hidden");
-    checkoutPanel.setAttribute("aria-hidden", "true");
-  }
-  document.body.classList.remove("overlay-lock");
-  closeAllPanels();
-  document.body.classList.remove("overlay-lock");
-  // Garantia extra: o checkout é desmontado visualmente antes de qualquer RPC.
-  // Importante: NÃO removemos o HTML original de .checkout-content aqui.
-  // O mesmo painel precisa poder ser aberto novamente sem recarregar a página.
-  if (checkoutPanel) {
-    checkoutPanel.classList.remove("open");
-    checkoutPanel.classList.add("hidden");
-    checkoutPanel.setAttribute("aria-hidden", "true");
+  const cancelButton = $("#guest-cancel-order") || $("#guest-cancel-rejected-order");
+  const oldCancelText = cancelButton?.textContent || "Cancelar pedido";
+  if (cancelButton) {
+    cancelButton.disabled = true;
+    cancelButton.textContent = "Cancelando pedido...";
   }
 
-  // A confirmação no banco acontece em segundo plano. Tentamos duas vezes
-  // para evitar que uma falha momentânea deixe o pedido pendurado.
   let lastError = null;
   let success = false;
   for (let attempt = 0; attempt < 2 && !success; attempt++) {
     try {
       const result = await supabaseClient.rpc("cancel_guest_order", { p_order_id: orderId });
-      const data = result?.data;
-      const error = result?.error;
-      if (!error && data?.success !== false) {
+      if (!result?.error && result?.data?.success !== false) {
         success = true;
         break;
       }
-      lastError = error || new Error(data?.message || "Não foi possível cancelar o pedido.");
+      lastError = result?.error || new Error(result?.data?.message || "Não foi possível cancelar o pedido.");
     } catch (rpcError) {
       lastError = rpcError;
     }
@@ -776,14 +794,21 @@ async function cancelGuestOrder(orderId, { silent = false } = {}) {
 
   if (!success) {
     console.error("cancel_guest_order:", lastError);
-    // Mantém o pedido fora da sessão local para que ele não bloqueie uma
-    // nova compra. A rotina de restauração também tentará cancelar pedidos
-    // antigos que ainda estiverem aguardando pagamento.
-    if (!silent) toast("O pedido foi retirado desta tela. Não será reutilizado em uma nova compra.", "error");
+    unmarkGuestOrderCancelledLocally(orderId);
+    localStorage.setItem("thoune-pending-guest-order", String(orderId));
+    if (cancelButton) {
+      cancelButton.disabled = false;
+      cancelButton.textContent = oldCancelText;
+    }
+    setMessage($("#guest-order-message"), "Não foi possível confirmar o cancelamento. Seus produtos continuam preservados; tente novamente ou fale com a loja.", "error");
+    if (!silent) toast("Não foi possível cancelar o pedido. O carrinho foi preservado.", "error");
     return false;
   }
 
-  if (!silent) toast("Pedido cancelado. Você já pode fazer uma nova compra.");
+  // Só devolve os produtos depois que o Supabase confirmar o cancelamento.
+  restoreCancelledCart(orderId);
+  closePanel($("#checkout-section"));
+  if (!silent) toast("Pedido cancelado. Seus produtos voltaram ao carrinho.");
   return true;
 }
 
@@ -825,6 +850,7 @@ function renderGuestWaitingPanel(orderId, queuePosition = null) {
       <button type="button" class="secondary-button full" id="guest-finish" style="margin-top:8px;">Fechar</button>
       <p class="checkout-message" id="guest-order-message" aria-live="polite"></p>
     </div>`;
+  resetPanelScroll($("#checkout-section"));
   $("#guest-finish")?.addEventListener("click", () => closePanel($("#checkout-section")));
 }
 
@@ -922,6 +948,10 @@ async function uploadGuestPaymentProof(orderId) {
 
     if (button) { button.disabled = true; button.textContent = "Comprovante enviado ✓"; }
     if (input) input.disabled = true;
+    try {
+      const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
+      if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+    } catch (_) {}
     const done = $("#guest-payment-done");
     if (done) { done.disabled = false; done.style.opacity = "1"; done.textContent = "Já fiz o Pix — verificar pagamento"; }
     const cancel = $("#guest-cancel-order") || $("#guest-cancel-rejected-order");
@@ -949,7 +979,7 @@ function renderGuestDeliveryPanel(order) {
   const content = $("#checkout-section .checkout-content");
   if (!content) return;
   const orderShort = String(order.id).slice(0, 8).toUpperCase();
-  const deliveryUser = storeSettings.delivery_bot_username || "Usuário de entrega não configurado";
+  const deliveryUser = order.delivery_bot_username || "Usuário de entrega não configurado";
   content.innerHTML = `
     <div class="checkout-success-card guest-status-panel" data-order-id="${escapeHtml(order.id)}" style="padding:24px;text-align:center;">
       <div style="font-size:42px;margin-bottom:10px;">🚚</div>
@@ -967,6 +997,7 @@ function renderGuestDeliveryPanel(order) {
       </div>
       <button type="button" class="secondary-button full" id="guest-finish" style="margin-top:8px;">Fechar</button>
     </div>`;
+  resetPanelScroll($("#checkout-section"));
   $("#copy-delivery-user")?.addEventListener("click", async () => {
     let copied = false;
 
@@ -1048,6 +1079,10 @@ async function pollGuestOrderStatus(orderId) {
   if (!data?.found) { localStorage.removeItem("thoune-pending-guest-order"); stopGuestOrderStatusPolling(); return; }
   const status = String(data.status || "");
   if (status === "payment_confirmed" || status === "awaiting_delivery") {
+    try {
+      const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
+      if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+    } catch (_) {}
     const currentDeliveryPanel = $("#checkout-section .guest-status-panel");
     const sameDeliveryOrder = currentDeliveryPanel?.dataset.orderId === String(orderId)
       && Boolean($("#copy-delivery-user"));
@@ -1118,10 +1153,18 @@ async function restoreGuestOrderStatus() {
     return;
   }
   if (status === "delivered") {
+    try {
+      const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
+      if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+    } catch (_) {}
     renderGuestDeliveredPanel(data, true);
     return;
   }
   if (status === "payment_confirmed" || status === "awaiting_delivery") {
+    try {
+      const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
+      if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+    } catch (_) {}
     renderGuestDeliveryPanel(data);
     return;
   }
@@ -1216,6 +1259,8 @@ function ensureGuestReviewModal() {
     const orderId = form?.dataset.orderId;
     if (orderId) localStorage.setItem(`thoune-review-dismissed:${orderId}`, "1");
     localStorage.removeItem("thoune-pending-guest-order");
+    guestOrderSessionToken += 1;
+    guestOrderCancelInProgress = false;
     stopGuestOrderStatusPolling();
     closePanel(modal);
   };
@@ -1529,23 +1574,39 @@ async function loadGumboAds() {
   try {
     // Lê os registros ativos e usa file_path como recuperação caso public_url
     // tenha sido salvo vazio por uma versão anterior do painel.
-    const { data, error } = await supabaseClient
+    let { data, error } = await supabaseClient
       .from("store_ads")
       .select("id,title,file_path,public_url,is_active,sort_order,created_at,updated_at")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
-    if (error) throw error;
+    if (error) {
+      let cachedAds = [];
+      try { cachedAds = JSON.parse(localStorage.getItem("gumbo-store-ads-cache-v1") || "[]"); } catch (_) {}
+      if (Array.isArray(cachedAds) && cachedAds.length) {
+        console.warn("Usando o último anúncio salvo enquanto a conexão é restabelecida.");
+        data = cachedAds;
+        error = null;
+      } else {
+        throw error;
+      }
+    }
 
     const ads = (Array.isArray(data) ? data : []).map(ad => {
-      let url = String(ad.public_url || "").trim();
+      let url = String(ad.resolved_url || ad.public_url || "").trim();
       if (!url && ad.file_path) {
         url = supabaseClient.storage.from("store-ads").getPublicUrl(ad.file_path).data?.publicUrl || "";
       }
       // A versão no URL força a atualização do arquivo depois de reativar/trocar anúncio.
-      if (url && ad.updated_at) url += `${url.includes("?") ? "&" : "?"}gumbo_v=${encodeURIComponent(ad.updated_at)}`;
+      if (url && ad.updated_at && !url.includes("gumbo_v=")) url += `${url.includes("?") ? "&" : "?"}gumbo_v=${encodeURIComponent(ad.updated_at)}`;
       return { ...ad, resolved_url: url };
     }).filter(ad => ad.resolved_url);
+
+    if (ads.length) {
+      try { localStorage.setItem("gumbo-store-ads-cache-v1", JSON.stringify(ads)); } catch (_) {}
+    } else {
+      try { localStorage.removeItem("gumbo-store-ads-cache-v1"); } catch (_) {}
+    }
 
     if (!ads.length) {
       showEmpty("Os próximos anúncios da Gumbo Store aparecerão aqui.");
@@ -1588,7 +1649,7 @@ async function loadGumboAds() {
       empty.hidden = true;
       video.hidden = false;
       screen.classList.add("has-ad-video");
-      if (autoplay && gumboStoreEntered) {
+      if (autoplay && gumboStoreEntered && !document.body.classList.contains("purchase-flow-lock") && !document.body.classList.contains("overlay-lock")) {
         video.muted = false;
         video.defaultMuted = false;
         const startWithAudio = video.play();
@@ -1612,7 +1673,7 @@ async function loadGumboAds() {
     if (video.dataset.audioUnlockBound !== "true") {
       video.dataset.audioUnlockBound = "true";
       const unlockAdAudio = () => {
-        if (!gumboStoreEntered || video.hidden || !video.currentSrc && !video.src) return;
+        if (!gumboStoreEntered || document.body.classList.contains("purchase-flow-lock") || document.body.classList.contains("overlay-lock") || video.hidden || !video.currentSrc && !video.src) return;
         video.muted = false;
         video.defaultMuted = false;
         const resume = video.play();
@@ -1624,6 +1685,10 @@ async function loadGumboAds() {
     }
     // Prepara o anúncio sem reproduzir som ou imagem antes da entrada.
     window.__gumboStartAdPlayback = () => {
+      if (document.body.classList.contains("purchase-flow-lock") || document.body.classList.contains("overlay-lock")) {
+        video.pause();
+        return;
+      }
       if (!video.hidden && (video.currentSrc || video.src)) playAd(0, true);
     };
     if (gumboStoreEntered) window.__gumboStartAdPlayback();

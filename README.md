@@ -66,3 +66,14 @@ A migração SQL é necessária para que a vitrine carregue a chave Pix e o usu�
 
 ## Atualização v1180
 Consulte `ALTERACOES_v1180.md` e execute a migração `supabase_v1180_gumbo_store_fixes.sql`. O arquivo `SQL_DESATIVAR_TODAS_AS_MARRETAS.sql` é opcional e desativa sem excluir os cadastros.
+
+## Gumbo Store v26 — checkout isolado e segurança
+
+- Barreira global em camada superior para carrinho, checkout, painéis e avaliação; o conteúdo da loja não recebe toques enquanto uma janela estiver aberta.
+- Reprodução do anúncio pausada durante o checkout, sem desativar o anúncio; a reprodução é retomada ao sair do painel. A liberação de áudio ignora interações feitas dentro do checkout.
+- Janelas reabrem no topo, mantendo a rolagem vertical disponível dentro do próprio painel.
+- Carrinho temporariamente guardado durante a tentativa Pix e restaurado se o pedido for cancelado antes do envio do comprovante.
+- O usuário de entrega não é mais incluído nas configurações públicas; a nova RPC de status só retorna esse dado depois do envio do comprovante ou da confirmação do pagamento pelo ADM.
+- Cache local do último anúncio ativo para recuperar a exibição se a consulta ao Supabase falhar temporariamente.
+
+**Migração obrigatória do Supabase:** execute `supabase_v1190_checkout_security.sql` no SQL Editor antes de publicar esta versão. Sem a migração, a função pública antiga pode continuar retornando o usuário de entrega.

@@ -10763,8 +10763,8 @@ body.purchase-flow-lock #gumbo-ad-screen { pointer-events:none !important; }
   background:none !important; overflow:visible !important; isolation:isolate !important;
 }
 #checkout-section .pix-gumbo-frame .pix-qr-shell {
-  position:relative !important; z-index:2 !important; flex:0 0 54% !important;
-  width:54% !important; aspect-ratio:1 / 1 !important; padding:8px !important;
+  position:relative !important; z-index:2 !important; flex:0 0 52% !important;
+  width:52% !important; aspect-ratio:1 / 1 !important; padding:8px !important;
   transform:translateX(-3%) !important; border:3px solid #8bc5ff !important;
   border-radius:25px !important; background:linear-gradient(145deg,#fff,#f2f7ff) !important;
   box-shadow:0 0 0 4px rgba(91,166,255,.13),0 0 14px rgba(87,166,255,.82),
@@ -10778,7 +10778,7 @@ body.purchase-flow-lock #gumbo-ad-screen { pointer-events:none !important; }
 }
 #checkout-section .pix-gumbo-frame .pix-side-character {
   position:relative !important; inset:auto !important; z-index:1 !important;
-  display:block !important; flex:0 0 35% !important; width:35% !important;
+  display:block !important; flex:0 0 42% !important; width:42% !important;
   height:auto !important; max-height:86% !important; object-fit:contain !important;
   margin:0 !important; transform:none !important; pointer-events:none !important;
   filter:drop-shadow(0 7px 9px rgba(0,0,0,.25)) !important;
@@ -10787,12 +10787,12 @@ body.purchase-flow-lock #gumbo-ad-screen { pointer-events:none !important; }
 @media(max-width:600px) {
   #checkout-section .pix-gumbo-frame { width:min(100%,360px) !important; gap:1% !important; margin:18px auto 24px !important; }
   #checkout-section .pix-gumbo-frame .pix-qr-shell {
-    flex-basis:54% !important; width:54% !important; padding:6px !important;
+    flex-basis:52% !important; width:52% !important; padding:6px !important;
     border-radius:20px !important; border-width:2.5px !important;
   }
   #checkout-section .pix-gumbo-frame .pix-qr { border-radius:12px !important; }
   #checkout-section .pix-gumbo-frame .pix-side-character {
-    flex-basis:35% !important; width:35% !important; max-height:84% !important;
+    flex-basis:42% !important; width:42% !important; max-height:84% !important;
   }
 }
 
@@ -10873,4 +10873,52 @@ body.overlay-lock #gumbo-interaction-barrier { pointer-events:auto !important; }
 #favorites-panel.open .side-panel-inner,
 .account-side-panel.open .side-panel-inner {
   pointer-events:auto !important; position:relative !important; z-index:12002 !important;
+}
+
+
+/* GUMBO v26 — barreira em camada superior absoluta para todos os painéis. */
+#gumbo-interaction-barrier {
+  z-index: 2147483000 !important;
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+}
+#gumbo-interaction-barrier.visible { pointer-events: auto !important; }
+#cart-drawer.open, #checkout-section.open, #favorites-panel.open,
+#product-modal.open, #terms-modal.open, .account-side-panel.open,
+#notifications-global-panel.open, #order-details-modal.open,
+.modal-shell.open, .side-panel.open {
+  z-index: 2147483001 !important;
+  pointer-events: auto !important;
+}
+#cart-drawer.open .drawer-panel, #checkout-section.open .modal-card,
+#product-modal.open .modal-card, #terms-modal.open .modal-card,
+#favorites-panel.open .side-panel-inner, .account-side-panel.open .side-panel-inner,
+.modal-shell.open .modal-card, .side-panel.open .side-panel-inner {
+  z-index: 2147483002 !important;
+  pointer-events: auto !important;
+}
+/* O anúncio permanece visível atrás da barreira; só sua reprodução/interação é pausada. */
+body.purchase-flow-lock #gumbo-ad-tv,
+body.purchase-flow-lock #gumbo-ad-video {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  touch-action: none !important;
+}
+
+/* A rolagem vertical permanece disponível dentro da janela; o fundo continua travado. */
+body.overlay-lock, body.purchase-flow-lock { touch-action: auto !important; }
+#cart-drawer.open .drawer-panel,
+#checkout-section.open .modal-card,
+#checkout-section.open .checkout-content,
+#product-modal.open .modal-card,
+#terms-modal.open .modal-card,
+.modal-shell.open .modal-card,
+.side-panel.open .side-panel-inner {
+  touch-action: pan-y !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
 }
