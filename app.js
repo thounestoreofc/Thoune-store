@@ -179,47 +179,52 @@ function normalizeText(value) {
   return String(value || "").trim();
 }
 
-// O pedido ativo pertence a esta aba do navegador, não a todas as abas/dispositivos.
-// sessionStorage sobrevive a recargas na mesma aba, mas não mistura compras paralelas
-// abertas em outras abas do mesmo aparelho.
-const GUEST_PENDING_ORDER_KEY = "thoune-pending-guest-order";
-const GUEST_DISMISSED_ORDER_KEY = "gumbo-dismissed-guest-order";
+// Mantém o pedido em armazenamento persistente no mesmo navegador/aparelho.
+// Fechar a aba, trocar de aplicativo ou atualizar a página não encerra a compra.
+// O acesso continua limitado ao identificador imprevisível do pedido; recuperação
+// em outro aparelho exigiria um código/link privado emitido pelo backend.
+const GUEST_PENDING_ORDER_KEY = "thoune-pending-guest-order-v2";
+const GUEST_DISMISSED_ORDER_KEY = "gumbo-dismissed-guest-order-v2:";
 function getPendingGuestOrderId() {
-  try { return sessionStorage.getItem(GUEST_PENDING_ORDER_KEY) || ""; } catch (_) { return ""; }
+  try {
+    const current = localStorage.getItem(GUEST_PENDING_ORDER_KEY);
+    if (current) return current;
+    // Migra o identificador usado pelas versões V27–V29 sem perder pedidos em andamento.
+    const legacy = localStorage.getItem("thoune-pending-guest-order") || sessionStorage.getItem("thoune-pending-guest-order") || "";
+    if (legacy) {
+      localStorage.setItem(GUEST_PENDING_ORDER_KEY, legacy);
+      localStorage.removeItem("thoune-pending-guest-order");
+      sessionStorage.removeItem("thoune-pending-guest-order");
+    }
+    return legacy;
+  } catch (_) { return ""; }
 }
-// Migra uma única vez o identificador legado do V27 para a aba que primeiro
-// atualizar; outras abas não herdam o pedido antigo por compartilhamento local.
-try {
-  const legacyOrderId = localStorage.getItem(GUEST_PENDING_ORDER_KEY);
-  if (legacyOrderId && !sessionStorage.getItem(GUEST_PENDING_ORDER_KEY)) {
-    sessionStorage.setItem(GUEST_PENDING_ORDER_KEY, legacyOrderId);
-    localStorage.removeItem(GUEST_PENDING_ORDER_KEY);
-  }
-} catch (_) {}
 function setPendingGuestOrderId(orderId) {
   try {
-    sessionStorage.setItem(GUEST_PENDING_ORDER_KEY, String(orderId));
-    if (sessionStorage.getItem(GUEST_DISMISSED_ORDER_KEY) === String(orderId)) {
-      sessionStorage.removeItem(GUEST_DISMISSED_ORDER_KEY);
-    }
+    localStorage.setItem(GUEST_PENDING_ORDER_KEY, String(orderId));
+    localStorage.removeItem("thoune-pending-guest-order");
+    localStorage.removeItem(`${GUEST_DISMISSED_ORDER_KEY}${orderId}`);
   } catch (_) {}
 }
 function clearPendingGuestOrderId(orderId = "") {
   try {
     const current = getPendingGuestOrderId();
-    if (!orderId || current === String(orderId)) sessionStorage.removeItem(GUEST_PENDING_ORDER_KEY);
+    if (!orderId || current === String(orderId)) {
+      localStorage.removeItem(GUEST_PENDING_ORDER_KEY);
+      sessionStorage.removeItem("thoune-pending-guest-order");
+    }
   } catch (_) {}
 }
 function dismissGuestOrderFlow(orderId) {
   if (!orderId) return;
-  try { sessionStorage.setItem(GUEST_DISMISSED_ORDER_KEY, String(orderId)); } catch (_) {}
+  try { localStorage.setItem(`${GUEST_DISMISSED_ORDER_KEY}${orderId}`, "1"); } catch (_) {}
   clearPendingGuestOrderId(orderId);
   guestOrderSessionToken += 1;
   guestOrderCancelInProgress = false;
   stopGuestOrderStatusPolling();
 }
 function wasGuestOrderFlowDismissed(orderId) {
-  try { return sessionStorage.getItem(GUEST_DISMISSED_ORDER_KEY) === String(orderId); } catch (_) { return false; }
+  try { return localStorage.getItem(`${GUEST_DISMISSED_ORDER_KEY}${orderId}`) === "1"; } catch (_) { return false; }
 }
 
 function escapeHtml(value) {
@@ -780,20 +785,9 @@ function bindGuestProofControls(orderId) {
 }
 
 async function handleGuestPixExit({ openCartAfter = false } = {}) {
-  const orderId = getPendingGuestOrderId();
-  const cancelButton = $("#guest-cancel-order") || $("#guest-cancel-rejected-order");
-  if (orderId && cancelButton && !cancelButton.disabled) {
-    // Antes do comprovante: sair do Pix equivale a cancelar e devolver os itens.
-    const cancelled = await cancelGuestOrder(orderId, { silent: true });
-    if (!cancelled) return;
-  } else if (orderId) {
-    // Depois do comprovante/na fila/entrega: fecha somente a visualização desta aba.
-    // O pedido continua preservado no banco e no painel administrativo.
-    dismissGuestOrderFlow(orderId);
-    closePanel($("#checkout-section"));
-  } else {
-    closePanel($("#checkout-section"));
-  }
+  // Sair/fechar o painel nunca cancela um pedido. O cancelamento só acontece
+  // pelo botão explícito de cancelar dentro da etapa de pagamento.
+  closePanel($("#checkout-section"));
   if (openCartAfter) openCart();
 }
 
@@ -927,7 +921,7 @@ function renderGuestWaitingPanel(orderId, queuePosition = null) {
   if (!content) return;
   const orderShort = String(orderId).slice(0, 8).toUpperCase();
   content.innerHTML = `
-    <div class="checkout-success-card guest-status-panel" style="padding:24px;text-align:center;">
+    <div class="checkout-success-card guest-status-panel" data-order-id="${escapeHtml(orderId)}" style="padding:24px;text-align:center;">
       <div style="font-size:42px;margin-bottom:10px;">⏳</div>
       <p class="eyebrow">VERIFICANDO PAGAMENTO</p>
       <h2 style="margin:8px 0;">Aguardando atendimento</h2>
@@ -945,7 +939,8 @@ function renderGuestWaitingPanel(orderId, queuePosition = null) {
     </div>`;
   resetPanelScroll($("#checkout-section"));
   $("#guest-finish")?.addEventListener("click", () => {
-    dismissGuestOrderFlow(orderId);
+    // Fechar é apenas ocultar a tela: o pedido continua salvo e será recuperado
+    // automaticamente ao voltar/atualizar, ou quando o status mudar no admin.
     closePanel($("#checkout-section"));
   });
 }
@@ -1146,9 +1141,7 @@ function renderGuestDeliveryPanel(order) {
     }
   });
   $("#guest-finish")?.addEventListener("click", () => {
-    // Fechar/copiar o usuário de entrega não significa que o pedido foi entregue.
-    // A avaliação só é liberada quando o status real mudar para delivered.
-    dismissGuestOrderFlow(order.id);
+    // Oculta somente a tela. O pedido permanece recuperável até a entrega real.
     closePanel($("#checkout-section"));
   });
   // Continue checking the order while the delivery panel is open, so an admin
@@ -1186,6 +1179,7 @@ async function pollGuestOrderStatus(orderId) {
       && Boolean($("#copy-delivery-user"));
     if (!sameDeliveryOrder) {
       renderGuestDeliveryPanel({ ...data, id: orderId, status });
+      openPanel($("#checkout-section"));
       toast("Pagamento confirmado! A entrega será iniciada pela loja.");
     }
     return;
@@ -1197,6 +1191,7 @@ async function pollGuestOrderStatus(orderId) {
       && Boolean($("#guest-proof-file"));
     if (!sameRejectedOrder) {
       renderGuestPaymentRejectedPanel(orderId, data.rejection_reason || "O Pix ainda não foi localizado pela loja.", Number(data.total) || 0);
+      openPanel($("#checkout-section"));
     }
     return;
   }
@@ -1226,7 +1221,10 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   trackStorePresence(true);
   const pendingId = getPendingGuestOrderId();
-  if (pendingId) pollGuestOrderStatus(pendingId);
+  if (pendingId) {
+    restoreGuestOrderStatus();
+    pollGuestOrderStatus(pendingId);
+  }
 });
 
 async function restoreGuestOrderStatus() {
@@ -1241,10 +1239,11 @@ async function restoreGuestOrderStatus() {
   if (error || !data?.found) return;
   const status = String(data.status || "");
   if (status === "awaiting_payment") {
-    // Pedido antigo pendente: limpa a sessão antes de cancelar no banco,
-    // para nunca reabrir o painel de pagamento em uma nova compra.
-    clearPendingGuestOrderId();
-    await cancelGuestOrder(orderId, { silent: true });
+    // Sair do site não significa desistir da compra. Restaura o PIX com o total
+    // registrado no pedido e mantém a consulta do status ativa.
+    renderGuestPixPanel(orderId, Number(data.total) || 0, Number(data.queue_position) || null);
+    openPanel($("#checkout-section"));
+    startGuestOrderStatusPolling(orderId);
     return;
   }
   if (["cancelled", "canceled", "payment_cancelled"].includes(status)) {
@@ -1256,6 +1255,7 @@ async function restoreGuestOrderStatus() {
       const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
       if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
     } catch (_) {}
+    if (await guestHasReview(orderId)) { clearPendingGuestOrderId(orderId); return; }
     renderGuestDeliveredPanel(data, true);
     return;
   }
@@ -1265,11 +1265,13 @@ async function restoreGuestOrderStatus() {
       if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
     } catch (_) {}
     renderGuestDeliveryPanel(data);
+    openPanel($("#checkout-section"));
     return;
   }
   if (status === "awaiting_verification" || status === "payment_rejected") {
     if (status === "payment_rejected") renderGuestPaymentRejectedPanel(orderId, data.rejection_reason || "O Pix ainda não foi localizado pela loja.", Number(data.total) || 0);
     else renderGuestWaitingPanel(orderId, Number(data.queue_position));
+    openPanel($("#checkout-section"));
     startGuestOrderStatusPolling(orderId);
   }
 }
@@ -1736,7 +1738,14 @@ async function loadGumboAds(options = {}) {
     }
 
     let savedPlayback = null;
-    try { savedPlayback = JSON.parse(sessionStorage.getItem("gumbo-ad-playback-state-v1") || "null"); } catch (_) {}
+    try {
+      savedPlayback = JSON.parse(localStorage.getItem("gumbo-ad-playback-state-v2") || "null");
+      if (!savedPlayback) {
+        // Migra a posição da V29, que era guardada apenas na sessão da aba.
+        savedPlayback = JSON.parse(sessionStorage.getItem("gumbo-ad-playback-state-v1") || "null");
+        if (savedPlayback) localStorage.setItem("gumbo-ad-playback-state-v2", JSON.stringify(savedPlayback));
+      }
+    } catch (_) {}
     const previousAdUrl = video.dataset.adUrl || video.currentSrc || video.src || savedPlayback?.url || "";
     const liveTime = Number(video.currentTime) || 0;
     const previousAdTime = liveTime > 0 ? liveTime : Math.max(0, Number(savedPlayback?.time) || 0);
@@ -1810,7 +1819,7 @@ async function loadGumboAds(options = {}) {
       const url = video.dataset.adUrl || video.currentSrc || video.src || "";
       if (!url || !Number.isFinite(video.currentTime)) return;
       try {
-        sessionStorage.setItem("gumbo-ad-playback-state-v1", JSON.stringify({
+        localStorage.setItem("gumbo-ad-playback-state-v2", JSON.stringify({
           url, time: Number(video.currentTime) || 0, savedAt: Date.now()
         }));
       } catch (_) {}
@@ -1827,7 +1836,7 @@ async function loadGumboAds(options = {}) {
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") saveAdPlaybackPosition();
         else {
-          const state = (() => { try { return JSON.parse(sessionStorage.getItem("gumbo-ad-playback-state-v1") || "null"); } catch (_) { return null; } })();
+          const state = (() => { try { return JSON.parse(localStorage.getItem("gumbo-ad-playback-state-v2") || "null"); } catch (_) { return null; } })();
           const currentUrl = video.dataset.adUrl || video.currentSrc || video.src || "";
           if (state?.url === currentUrl && Number.isFinite(video.duration) && video.duration > 0) {
             const expected = Number(state.time || 0) + Math.max(0, (Date.now() - Number(state.savedAt || Date.now())) / 1000);
