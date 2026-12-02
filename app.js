@@ -1152,6 +1152,9 @@ function renderGuestDeliveryPanel(order) {
 let guestOrderStatusTimer = null;
 let guestOrderCancelInProgress = false;
 let guestOrderSessionToken = 0;
+let guestOrderRestoreInFlight = null;
+let guestOrderLastRestoreAt = 0;
+let guestOrderPollInFlight = false;
 
 function stopGuestOrderStatusPolling() {
   if (guestOrderStatusTimer) {
@@ -1162,8 +1165,18 @@ function stopGuestOrderStatusPolling() {
 
 async function pollGuestOrderStatus(orderId) {
   const requestToken = guestOrderSessionToken;
-  if (guestOrderCancelInProgress || !isCurrentGuestOrder(orderId)) return;
-  const { data, error } = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
+  if (guestOrderPollInFlight || guestOrderCancelInProgress || !isCurrentGuestOrder(orderId)) return;
+  guestOrderPollInFlight = true;
+  let result;
+  try {
+    result = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
+  } catch (requestError) {
+    console.warn("Falha temporária ao consultar o pedido; a recuperação tentará novamente:", requestError);
+    return;
+  } finally {
+    guestOrderPollInFlight = false;
+  }
+  const { data, error } = result || {};
   // Uma resposta antiga nunca pode reabrir o checkout depois de cancelar ou iniciar outro pedido.
   if (requestToken !== guestOrderSessionToken || guestOrderCancelInProgress || !isCurrentGuestOrder(orderId) || wasGuestOrderFlowDismissed(orderId)) return;
   if (error) { console.error("get_guest_order_status:", error); return; }
@@ -1217,27 +1230,58 @@ function startGuestOrderStatusPolling(orderId) {
 
 // Se o navegador suspender consultas em segundo plano, verifica a entrega assim
 // que o cliente voltar à loja. O UUID e o @ continuam vinculados ao pedido no RPC.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
+let gumboResumeSyncInFlight = null;
+let gumboResumeLastSyncAt = 0;
+function resumeGumboSession(reason = "return") {
+  if (document.visibilityState === "hidden") return;
   trackStorePresence(true);
   const pendingId = getPendingGuestOrderId();
-  if (pendingId) {
-    restoreGuestOrderStatus();
-    pollGuestOrderStatus(pendingId);
+  if (pendingId) restoreGuestOrderStatus({ force: true, reason });
+  // Alguns navegadores disparam focus, pageshow e visibilitychange juntos.
+  // Agrupamos esses eventos para não disparar várias consultas concorrentes.
+  const now = Date.now();
+  if (typeof loadGumboAds === "function" && !gumboResumeSyncInFlight && now - gumboResumeLastSyncAt > 2500) {
+    gumboResumeLastSyncAt = now;
+    gumboResumeSyncInFlight = runStartupTask("sincronizar anúncios ao retornar", () => loadGumboAds(), 7000)
+      .finally(() => { gumboResumeSyncInFlight = null; });
   }
-});
+}
 
-async function restoreGuestOrderStatus() {
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") resumeGumboSession("visibility");
+});
+window.addEventListener("pageshow", () => resumeGumboSession("pageshow"));
+window.addEventListener("focus", () => resumeGumboSession("focus"));
+window.addEventListener("online", () => resumeGumboSession("online"));
+
+async function restoreGuestOrderStatus({ force = false, reason = "startup" } = {}) {
+  if (guestOrderRestoreInFlight) return guestOrderRestoreInFlight;
+  const now = Date.now();
+  if (!force && now - guestOrderLastRestoreAt < 2500) return;
+  guestOrderLastRestoreAt = now;
   const restoreToken = guestOrderSessionToken;
   const orderId = getPendingGuestOrderId();
   if (!orderId || wasGuestOrderCancelledLocally(orderId) || wasGuestOrderFlowDismissed(orderId)) {
     if (orderId && (wasGuestOrderCancelledLocally(orderId) || wasGuestOrderFlowDismissed(orderId))) clearPendingGuestOrderId();
     return;
   }
-  const { data, error } = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
-  if (restoreToken !== guestOrderSessionToken || !isCurrentGuestOrder(orderId)) return;
-  if (error || !data?.found) return;
-  const status = String(data.status || "");
+  guestOrderRestoreInFlight = (async () => {
+    let result;
+    try {
+      result = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
+    } catch (requestError) {
+      console.warn(`Não foi possível recuperar o pedido (${reason}); será tentado novamente:`, requestError);
+      return;
+    }
+    const { data, error } = result || {};
+    if (restoreToken !== guestOrderSessionToken || !isCurrentGuestOrder(orderId)) return;
+    // Não apagamos o identificador em erro de rede ou resposta incompleta:
+    // isso evita perder um pedido pago só porque o cliente voltou sem conexão.
+    if (error || !data?.found) {
+      if (error) console.warn("RPC de recuperação do pedido indisponível:", error);
+      return;
+    }
+    const status = String(data.status || "");
   if (status === "awaiting_payment") {
     // Sair do site não significa desistir da compra. Restaura o PIX com o total
     // registrado no pedido e mantém a consulta do status ativa.
@@ -1274,6 +1318,12 @@ async function restoreGuestOrderStatus() {
     openPanel($("#checkout-section"));
     startGuestOrderStatusPolling(orderId);
   }
+  })();
+  try {
+    await guestOrderRestoreInFlight;
+  } finally {
+    guestOrderRestoreInFlight = null;
+  }
 }
 
 function copyPixKey() {
@@ -1304,7 +1354,16 @@ const REVIEW_AVATARS = [
   "review-avatar-10.jpg",
   "review-avatar-11.jpg",
   "review-avatar-12.jpg",
-  "review-avatar-13.jpg"
+  "review-avatar-13.jpg",
+  "review-avatar-14.jpg",
+  "review-avatar-15.jpg",
+  "review-avatar-16.jpg",
+  "review-avatar-17.jpg",
+  "review-avatar-18.jpg",
+  "review-avatar-19.jpg",
+  "review-avatar-20.jpg",
+  "review-avatar-21.jpg",
+  "review-avatar-22.jpg"
 ];
 
 function reviewAvatarForId(id) {
@@ -1639,7 +1698,7 @@ async function initialize() {
     await runStartupTask("carregar o catálogo", loadProducts, 12000);
 
     updateWelcomeLoading(57, "PREPARANDO SEU CARRINHO...");
-    restoreGuestOrderStatus();
+    await runStartupTask("recuperar pedido em andamento", () => restoreGuestOrderStatus({ force: true, reason: "startup" }), 9000);
     renderFavoritesPanel();
 
     updateWelcomeLoading(73, "CARREGANDO AVALIAÇÕES...");
