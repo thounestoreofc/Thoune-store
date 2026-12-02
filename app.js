@@ -1293,7 +1293,16 @@ const REVIEW_AVATARS = [
   "review-avatar-1.jpg",
   "review-avatar-2.jpg",
   "review-avatar-3.jpg",
-  "review-avatar-4.jpg"
+  "review-avatar-4.jpg",
+  "review-avatar-5.jpg",
+  "review-avatar-6.jpg",
+  "review-avatar-7.jpg",
+  "review-avatar-8.jpg",
+  "review-avatar-9.jpg",
+  "review-avatar-10.jpg",
+  "review-avatar-11.jpg",
+  "review-avatar-12.jpg",
+  "review-avatar-13.jpg"
 ];
 
 function reviewAvatarForId(id) {
