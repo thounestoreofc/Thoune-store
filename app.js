@@ -506,7 +506,7 @@ function openProductModal(productId) {
     <div class="product-detail">
       ${product.image ? `<div class="product-detail-image"><img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}"></div>` : ""}
       <div class="product-detail-info">
-        <span class="product-detail-category">${escapeHtml(product.category || "")}</span>
+        <span class="product-detail-category rarity rarity-${String(product.category || "item").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()}">${escapeHtml(product.category || "")}</span>
         <h2>${escapeHtml(product.name)}</h2>
         <div class="product-detail-price"><strong>${money(price)}</strong>${price < original ? `<span class="product-detail-original">${money(original)}</span>` : ""}</div>
         ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}
@@ -1670,7 +1670,7 @@ function setupEvents() {
     $$(".event-filter-option").forEach(b => b.classList.toggle("active", !b.dataset.eventFilter));
     const eventDivider = $(".event-sort-divider"); if (eventDivider) eventDivider.hidden = currentGame === "mm2";
     $$(".event-filter-option").forEach(b => b.hidden = currentGame === "mm2" && Boolean(b.dataset.eventFilter));
-    const rarityNames = currentGame === "mm2" ? ["Todas","Godly","Ancient","Unique","Vintage","Legendary","Rare","Uncommon","Common"] : ["Todas","Lendária","Épica","Rara","Comum","Exclusiva","Atualização"];
+    const rarityNames = currentGame === "mm2" ? ["Todas","Chroma","Unique","Ancient","Godly","Vintage","Legendary","Rare","Uncommon","Common"] : ["Todas","Lendária","Épica","Rara","Comum","Exclusiva","Atualização"];
     const categoryRow = $("#category-row");
     if (categoryRow) categoryRow.innerHTML = rarityNames.map((name,index) => `<button type="button" class="category ${index===0?"active":""}" data-category="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join("");
     $$(".category").forEach(category => category.addEventListener("click", () => { currentCategory=category.dataset.category||"Todas"; $$(".category").forEach(b=>b.classList.toggle("active",b===category)); renderCatalog(); }));

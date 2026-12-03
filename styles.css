@@ -10971,3 +10971,16 @@ body.purchase-flow-lock #gumbo-ad-tv .gumbo-ad-input-shield {
 @media(max-width:560px){.gumbo-game-switch{gap:8px}.gumbo-game-tab{padding:10px;grid-template-columns:34px 1fr;column-gap:7px}.gumbo-game-tab>span{width:32px;height:32px;font-size:20px}.gumbo-game-tab strong{font-size:12px}.gumbo-game-tab small{font-size:10px}}
 
 .form-field[hidden],.rarity-choice[hidden],#product-mm2-category[hidden],.event-filter-option[hidden],.event-sort-divider[hidden]{display:none!important}
+
+
+/* GUMBO STORE V32.4 — paleta de raridades Murder Mystery 2 */
+#product-grid .rarity-chroma,.product-detail-category.rarity-chroma{color:#fff!important;background:linear-gradient(100deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#8b5cf6,#ec4899)!important;border:1px solid rgba(255,255,255,.55)!important;text-shadow:0 1px 5px rgba(0,0,0,.3)}
+#product-grid .rarity-unique,.product-detail-category.rarity-unique{color:#ffe36e!important;background:rgba(234,179,8,.14)!important;border-color:rgba(250,204,21,.55)!important}
+#product-grid .rarity-ancient,.product-detail-category.rarity-ancient{color:#ffad66!important;background:rgba(249,115,22,.14)!important;border-color:rgba(249,115,22,.5)!important}
+#product-grid .rarity-godly,.product-detail-category.rarity-godly{color:#ff8fbd!important;background:rgba(236,72,153,.14)!important;border-color:rgba(236,72,153,.5)!important}
+#product-grid .rarity-vintage,.product-detail-category.rarity-vintage{color:#b8c8ff!important;background:rgba(99,102,241,.14)!important;border-color:rgba(129,140,248,.5)!important}
+#product-grid .rarity-legendary,.product-detail-category.rarity-legendary{color:#ff7777!important;background:rgba(239,68,68,.13)!important;border-color:rgba(248,113,113,.5)!important}
+#product-grid .rarity-rare,.product-detail-category.rarity-rare{color:#70c7ff!important;background:rgba(59,130,246,.13)!important;border-color:rgba(96,165,250,.5)!important}
+#product-grid .rarity-uncommon,.product-detail-category.rarity-uncommon{color:#83e6a5!important;background:rgba(34,197,94,.13)!important;border-color:rgba(74,222,128,.5)!important}
+#product-grid .rarity-common,.product-detail-category.rarity-common{color:#c3cbd2!important;background:rgba(148,163,184,.12)!important;border-color:rgba(148,163,184,.4)!important}
+@media(prefers-reduced-motion:reduce){#product-grid .rarity-chroma{animation:none!important}}

@@ -229,6 +229,17 @@
       margin-bottom: 5px;
     }
 
+    .product-admin-meta .admin-rarity-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;border:1px solid rgba(120,150,160,.25);font-weight:800;line-height:1.3}
+    .product-admin-meta .rarity-chroma{color:#fff;background:linear-gradient(100deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#8b5cf6,#ec4899);border-color:rgba(255,255,255,.45)}
+    .product-admin-meta .rarity-unique{color:#ffe36e;background:rgba(234,179,8,.14);border-color:rgba(250,204,21,.55)}
+    .product-admin-meta .rarity-ancient{color:#ffad66;background:rgba(249,115,22,.14);border-color:rgba(249,115,22,.45)}
+    .product-admin-meta .rarity-godly{color:#ff8fbd;background:rgba(236,72,153,.14);border-color:rgba(236,72,153,.45)}
+    .product-admin-meta .rarity-vintage{color:#b8c8ff;background:rgba(99,102,241,.14);border-color:rgba(129,140,248,.45)}
+    .product-admin-meta .rarity-legendary{color:#ff7777;background:rgba(239,68,68,.13);border-color:rgba(248,113,113,.45)}
+    .product-admin-meta .rarity-rare{color:#70c7ff;background:rgba(59,130,246,.13);border-color:rgba(96,165,250,.45)}
+    .product-admin-meta .rarity-uncommon{color:#83e6a5;background:rgba(34,197,94,.13);border-color:rgba(74,222,128,.45)}
+    .product-admin-meta .rarity-common{color:#c3cbd2;background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.35)}
+
     .product-admin-meta {
       display: flex;
       gap: 8px;
@@ -927,7 +938,7 @@
             <label>Raridade</label>
             <input id="product-category" type="hidden" value="Comum">
             <select id="product-mm2-category" aria-label="Categoria MM2" hidden>
-              <option>Godly</option><option>Ancient</option><option>Unique</option><option>Vintage</option><option>Legendary</option><option>Rare</option><option>Uncommon</option><option>Common</option>
+              <option>Chroma</option><option>Unique</option><option>Ancient</option><option>Godly</option><option>Vintage</option><option>Legendary</option><option>Rare</option><option>Uncommon</option><option>Common</option>
             </select>
             <div class="rarity-choice" id="rarity-choice" role="group" aria-label="Escolher raridade">
               <button type="button" class="rarity-choice-btn" data-rarity="Lendária" aria-pressed="false">L <span>Lendária</span></button>
@@ -2343,7 +2354,7 @@ function syncProductGameFields() {
   const isMm2 = productGame?.value === "mm2";
   const rarity = document.querySelector("#rarity-choice");
   if (rarity) rarity.hidden = isMm2;
-  if (productMm2Category) { productMm2Category.hidden = !isMm2; if (isMm2 && !productMm2Category.value) productMm2Category.value = "Godly"; if (isMm2) productCategory.value = productMm2Category.value; else if (["Godly","Ancient","Unique","Vintage","Legendary","Rare","Uncommon","Common"].includes(productCategory.value)) setProductRarity("Comum"); }
+  if (productMm2Category) { productMm2Category.hidden = !isMm2; if (isMm2 && !productMm2Category.value) productMm2Category.value = "Godly"; if (isMm2) productCategory.value = productMm2Category.value; else if (["Chroma","Unique","Ancient","Godly","Vintage","Legendary","Rare","Uncommon","Common"].includes(productCategory.value)) setProductRarity("Comum"); }
   const eventField = document.querySelector("#product-event-choice")?.closest(".form-field");
   if (eventField) eventField.hidden = isMm2;
   const categoryLabel = document.querySelector("#product-category")?.previousElementSibling;
@@ -2783,6 +2794,7 @@ async function loadProducts(){
 
     rarity.textContent =
       product.category || "Sem raridade";
+    rarity.className = `admin-rarity-badge rarity-${String(product.category || "item").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()}`;
 
 
     const price =
