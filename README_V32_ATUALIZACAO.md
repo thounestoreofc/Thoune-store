@@ -50,3 +50,19 @@ A versão V32.3 adiciona Murder Mystery 2 como categoria de jogo na mesma loja. 
 - O admin cadastra os produtos MM2 e configura o link privado global em Configurações de entrega.
 - O link MM2 fica protegido no banco e a RPC só o retorna com token válido após pagamento confirmado.
 - O link do bot FTF permanece separado do link do servidor MM2.
+
+### Atualização V32.5 — raridades MM2 e disponibilidade
+- O formulário administrativo agora oferece as nove raridades MM2 em botões coloridos (Chroma, Unique, Ancient, Godly, Vintage, Legendary, Rare, Uncommon e Common), mantendo os botões FTF separados.
+- O botão Fora de estoque agora confirma a atualização retornada pelo Supabase e informa quando a linha não foi alterada por permissão/RLS.
+- O SQL `supabase_v32_5_mm2_stock_buttons.sql` garante as colunas `products.game`, `products.out_of_stock` e `store_settings.mm2_server_url`, além do índice e RPC de liberação do servidor MM2.
+- Pré-requisito: `orders.guest_access_token` já deve existir pela migração V32. Faça auditoria somente leitura e backup antes de executar. O script é aditivo e reexecutável; não execute SQL histórico em sequência.
+
+
+### Instruções de publicação V32.5
+1. Faça backup do Supabase.
+2. Confirme que a migração V32 de segurança já foi executada e que `orders.guest_access_token` existe.
+3. Publique os arquivos deste pacote no GitHub Pages, substituindo os correspondentes.
+4. Execute uma única vez `supabase_v32_5_mm2_stock_buttons.sql` no Supabase. O script é reexecutável e substitui a etapa de estrutura MM2 da V32.3; não é necessário executar os SQLs históricos V1170–V1201.
+5. No painel, cadastre um item MM2, confirme que aparece na aba MM2, teste Fora de estoque e Disponível, e faça um pedido de teste antes de abrir vendas.
+
+Se o SQL interromper com a mensagem de pré-requisito V32, não tente remover a verificação: a migração de segurança deve ser revisada e aplicada primeiro.

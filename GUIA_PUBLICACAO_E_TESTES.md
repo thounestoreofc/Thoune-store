@@ -21,3 +21,7 @@
 - Confira no ADM os cartões de visitantes online, compras em andamento, pedidos do dia, comprovantes pendentes e vendas confirmadas.
 - A contagem ao vivo é de sessões/abas, não de pessoas únicas.
 - Consulte `ALTERACOES_v1192.md` para os limites técnicos de execução de anúncios com o site fechado e para as etapas de segurança backend ainda necessárias.
+
+
+## Atualização V32.3 — catálogo MM2
+A versão V32.3 adiciona Murder Mystery 2 como categoria de jogo na mesma loja. Antes de cadastrar/publicar itens MM2, faça a auditoria somente leitura e confirme o resultado; depois aplique primeiro a migração de segurança `supabase_v32_guest_order_security.sql` e, em seguida, uma vez o arquivo `supabase_v32_3_mm2_catalog.sql`, após conferir um backup. O arquivo adiciona `store_settings.mm2_server_url`, padroniza `products.game` (`ftf` ou `mm2`) e cria uma RPC que só libera o link MM2 após pagamento confirmado e validação do token do pedido. Não execute os SQLs históricos em sequência. Itens FTF antigos sem jogo definido continuam sendo tratados como FTF.

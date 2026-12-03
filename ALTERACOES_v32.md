@@ -37,3 +37,10 @@ A migração é transacional e não apaga registros. Pedidos legados sem token c
 - O link MM2 fica em `store_settings` e só é liberado por RPC após confirmar o pagamento e validar o token privado do pedido.
 - Nova migração `supabase_v32_3_mm2_catalog.sql` restringe `products.game` a `ftf`/`mm2`, adiciona `store_settings.mm2_server_url` e cria a RPC protegida de entrega.
 - A migração ainda precisa ser aplicada no Supabase antes de configurar o servidor MM2.
+
+
+## V32.4 — cores de raridade MM2
+- Adicionada a categoria Chroma ao cadastro e filtro de MM2.
+- Ordem do seletor/filtro: Chroma, Unique, Ancient, Godly, Vintage, Legendary, Rare, Uncommon e Common.
+- Cores aplicadas nos cards, detalhe do produto e listagem administrativa: Chroma multicolorido; Unique amarelo; Ancient laranja; Godly rosa; Vintage índigo; Legendary vermelho; Rare azul; Uncommon verde; Common cinza.
+- Nenhuma alteração de banco de dados/SQL nesta atualização.

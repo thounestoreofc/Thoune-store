@@ -112,3 +112,7 @@ Consulte `ALTERACOES_v1180.md` e execute a migração `supabase_v1180_gumbo_stor
 - O isolamento no `sessionStorage` separa abas e dispositivos no frontend, mas não substitui autorização por token no backend. As RPCs públicas atuais ainda recebem UUID do pedido; para uma barreira de acesso forte por cliente, será necessária uma migração coordenada de token por pedido em todas as RPCs relacionadas, após auditoria das definições remotas.
 - A contagem online depende de Supabase Realtime Presence. Os indicadores de pedidos/vendas dependem de a sessão administrativa ter permissão de leitura na tabela `orders`; em caso de bloqueio, os cartões permanecem indisponíveis sem afetar o restante do painel.
 - Não foi executado SQL nesta versão. As alterações são de frontend e usam as tabelas/RPCs existentes.
+
+
+## Atualização V32.3 — catálogo MM2
+A versão V32.3 adiciona Murder Mystery 2 como categoria de jogo na mesma loja. Antes de cadastrar/publicar itens MM2, faça a auditoria somente leitura e confirme o resultado; depois aplique primeiro a migração de segurança `supabase_v32_guest_order_security.sql` e, em seguida, uma vez o arquivo `supabase_v32_3_mm2_catalog.sql`, após conferir um backup. O arquivo adiciona `store_settings.mm2_server_url`, padroniza `products.game` (`ftf` ou `mm2`) e cria uma RPC que só libera o link MM2 após pagamento confirmado e validação do token do pedido. Não execute os SQLs históricos em sequência. Itens FTF antigos sem jogo definido continuam sendo tratados como FTF.

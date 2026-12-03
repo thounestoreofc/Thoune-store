@@ -449,8 +449,8 @@ BEGIN
       v_definition := pg_get_functiondef(v_oid);
       v_updated := regexp_replace(
         v_definition,
-        E'(\\n[[:space:]]*BEGIN\\n)',
-        E'\\1  IF EXISTS (SELECT 1 FROM public.orders WHERE id = p_order_id AND guest_access_token IS NOT NULL) THEN\\n    RAISE EXCEPTION ''Use a credencial privada deste pedido.'';\\n  END IF;\\n',
+        E'(\n[[:space:]]*BEGIN\n)',
+        E'\\1  IF EXISTS (SELECT 1 FROM public.orders WHERE id = p_order_id AND guest_access_token IS NOT NULL) THEN\n    RAISE EXCEPTION ''Use a credencial privada deste pedido.'';\n  END IF;\n',
         'i'
       );
       IF v_updated = v_definition THEN
