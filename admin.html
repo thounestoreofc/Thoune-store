@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
 
-  <title>Thoune Store — ADM</title>
+  <title>Gumbo Store — Administração</title>
 
   <link rel="stylesheet" href="styles.css">
 
@@ -630,7 +630,7 @@
   <section class="admin-card" id="loading-screen">
 
     <p class="eyebrow">
-      THOUNE STORE
+      GUMBO STORE
     </p>
 
     <h1>
@@ -662,7 +662,7 @@
       </h1>
 
       <p>
-        Esta área é exclusiva para administradores da Thoune Store.
+        Esta área é exclusiva para administradores da Gumbo Store.
       </p>
 
       <form id="admin-login-form" class="admin-login-form" novalidate>
@@ -752,6 +752,28 @@
           </article>
         </div>
         <p class="live-metrics-note" id="live-metrics-updated">Conectando ao monitoramento...</p>
+      </section>
+
+      <section class="gumbo-performance" aria-label="Resumo de desempenho da loja">
+        <div class="gumbo-performance-head">
+          <div><p class="eyebrow">VISÃO GERAL</p><h2>Desempenho da loja</h2><p>Resumo operacional sem expor dados pessoais dos clientes.</p></div>
+          <div class="gumbo-performance-controls">
+            <label class="sr-only" for="performance-period">Período do relatório</label>
+            <select id="performance-period" aria-label="Período do relatório"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>
+            <button type="button" class="small-button" id="refresh-performance">↻ Atualizar</button>
+          </div>
+        </div>
+        <div class="gumbo-performance-grid">
+          <article><span>Pedidos no período</span><strong id="performance-orders">—</strong><small>Todos os status</small></article>
+          <article><span>Vendas confirmadas</span><strong id="performance-sales">—</strong><small>Pagos, em entrega ou entregues</small></article>
+          <article><span>Faturamento confirmado</span><strong id="performance-revenue">—</strong><small>Somente pagamentos confirmados</small></article>
+          <article><span>Produtos disponíveis</span><strong id="performance-products">—</strong><small id="performance-stock-note">Catálogo ativo</small></article>
+        </div>
+        <div class="gumbo-performance-chart-wrap">
+          <div class="gumbo-performance-chart-title"><strong>Movimento de pedidos</strong><small id="performance-chart-caption">Distribuição no período selecionado</small></div>
+          <div class="gumbo-performance-chart" id="performance-chart" role="img" aria-label="Gráfico de pedidos por intervalo"><p>Carregando dados...</p></div>
+        </div>
+        <p class="gumbo-performance-message" id="performance-message" role="status" aria-live="polite">Carregando resumo...</p>
       </section>
 
       <div class="admin-grid">
@@ -852,7 +874,7 @@
           </h2>
 
           <p>
-            Gerencie as marretas disponíveis na loja.
+            Gerencie marretas do Flee the Facility e facas/armas do Murder Mystery 2.
           </p>
 
         </div>
@@ -862,7 +884,7 @@
           class="primary-button"
           id="new-product-button"
         >
-          ➕ Nova marreta
+          ➕ Novo produto
         </button>
 
       </div>
@@ -881,10 +903,16 @@
         <div class="form-grid">
 
           <div class="form-field full">
+            <label for="product-game">Jogo</label>
+            <select id="product-game">
+              <option value="ftf">Flee the Facility — Marretas</option>
+              <option value="mm2">Murder Mystery 2 — Facas e armas</option>
+            </select>
+            <small>O jogo escolhido separa automaticamente o item no catálogo e define as orientações de entrega.</small>
+          </div>
 
-            <label for="product-name">
-              Nome da marreta
-            </label>
+          <div class="form-field full">
+            <label for="product-name">Nome do item</label>
 
             <input
               id="product-name"
@@ -898,6 +926,9 @@
           <div class="form-field">
             <label>Raridade</label>
             <input id="product-category" type="hidden" value="Comum">
+            <select id="product-mm2-category" aria-label="Categoria MM2" hidden>
+              <option>Godly</option><option>Ancient</option><option>Unique</option><option>Vintage</option><option>Legendary</option><option>Rare</option><option>Uncommon</option><option>Common</option>
+            </select>
             <div class="rarity-choice" id="rarity-choice" role="group" aria-label="Escolher raridade">
               <button type="button" class="rarity-choice-btn" data-rarity="Lendária" aria-pressed="false">L <span>Lendária</span></button>
               <button type="button" class="rarity-choice-btn" data-rarity="Épica" aria-pressed="false">E <span>Épica</span></button>
@@ -1005,7 +1036,6 @@
 
 
           <div class="form-field full">
-
             <label for="product-description">
               Descrição
             </label>
@@ -1086,7 +1116,7 @@
 
 
       <div class="admin-search-wrap">
-        <label for="products-search">🔎 Buscar marreta por nome, raridade ou preço</label>
+        <label for="products-search">🔎 Buscar item por nome, jogo, raridade ou preço</label>
         <input id="products-search" class="admin-search-input" type="search" autocomplete="off" placeholder="Ex.: Party Balloons, Lendária, 3,00...">
         <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
           <input id="show-inactive-products" type="checkbox" style="width:auto;min-height:auto">
@@ -1475,7 +1505,7 @@
           </h2>
 
           <p>
-            A Thoune Store não usa bot automático: as entregas são realizadas manualmente, por ordem dos pedidos pagos. Avise os clientes de que pode haver espera.
+            Configure separadamente o perfil do bot de entrega do Flee the Facility e o link privado do servidor de Murder Mystery 2.
           </p>
 
         </div>
@@ -1517,7 +1547,7 @@
       <div class="settings-box">
 
         <h3>
-          Entrega manual e fila
+          Flee the Facility — bot de entrega
         </h3>
         <p class="setting-description">Mensagem exibida no checkout: “As entregas são feitas manualmente e seguem a ordem dos pedidos. Se a fila estiver grande, o cliente pode optar por voltar antes de confirmar o pedido.” A posição real da fila depende da configuração SQL e das permissões do banco.</p>
 
@@ -1525,7 +1555,7 @@
         <div class="form-field">
 
           <label for="delivery-bot-username">
-            Usuário Roblox para referência (opcional)
+            Usuário Roblox do bot de entrega
           </label>
 
           <input
@@ -1538,8 +1568,14 @@
 
 
         <div class="form-field" style="margin-top:14px;">
-          <label for="delivery-bot-url">Link do perfil Roblox (opcional)</label>
+          <label for="delivery-bot-url">Link do perfil Roblox do bot</label>
           <input id="delivery-bot-url" type="url" placeholder="https://www.roblox.com/users/.../profile">
+        </div>
+
+        <div class="form-field" style="margin-top:14px;">
+          <label for="mm2-server-url">Link do servidor privado Murder Mystery 2</label>
+          <input id="mm2-server-url" type="url" placeholder="https://www.roblox.com/share?code=..." autocomplete="off">
+          <small>O link só será liberado ao cliente depois que o pagamento for confirmado.</small>
         </div>
 
         <div class="checkbox-field">
@@ -1857,6 +1893,74 @@ async function loadAdminOperationalStats() {
 }
 
 /* =========================================================
+   RELATÓRIO OPERACIONAL — consultas somente leitura
+========================================================= */
+const GUMBO_PAID_ORDER_STATUSES = new Set(["payment_confirmed", "awaiting_delivery", "delivered"]);
+function gumboMoney(value) {
+  return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+async function loadAdminPerformance() {
+  const periodEl = document.querySelector("#performance-period");
+  const messageEl = document.querySelector("#performance-message");
+  const chartEl = document.querySelector("#performance-chart");
+  const days = Math.max(7, Math.min(90, Number(periodEl?.value || 30)));
+  const sinceDate = new Date();
+  sinceDate.setHours(0,0,0,0);
+  sinceDate.setDate(sinceDate.getDate() - (days - 1));
+  const since = sinceDate.toISOString();
+  if (messageEl) messageEl.textContent = "Atualizando dados do período...";
+  if (chartEl) chartEl.textContent = "Carregando dados...";
+  try {
+    const [ordersResult, productsResult] = await Promise.all([
+      supabaseClient.from("orders").select("id,status,total,created_at").gte("created_at", since).order("created_at", { ascending: true }).limit(1000),
+      supabaseClient.from("products").select("id,active,out_of_stock").is("deleted_at", null)
+    ]);
+    if (ordersResult.error) throw ordersResult.error;
+    const orders = Array.isArray(ordersResult.data) ? ordersResult.data : [];
+    const paidOrders = orders.filter(order => GUMBO_PAID_ORDER_STATUSES.has(String(order.status || "")));
+    const revenue = paidOrders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
+    const productRows = productsResult.error ? [] : (productsResult.data || []);
+    const availableProducts = productRows.filter(product => product.active === true && product.out_of_stock !== true).length;
+    const setText = (selector, value) => { const el = document.querySelector(selector); if (el) el.textContent = value; };
+    setText("#performance-orders", String(orders.length));
+    setText("#performance-sales", String(paidOrders.length));
+    setText("#performance-revenue", gumboMoney(revenue));
+    setText("#performance-products", productsResult.error ? "—" : String(availableProducts));
+    setText("#performance-stock-note", productsResult.error ? "Coluna/consulta indisponível" : `${productRows.length} produto(s) no cadastro`);
+    setText("#performance-chart-caption", `Distribuição em 7 faixas nos últimos ${days} dias`);
+
+    // Agrupa o período em até 7 faixas para manter o gráfico legível no celular.
+    const bucketCount = 7;
+    const buckets = Array.from({ length: bucketCount }, (_, index) => {
+      const startOffset = Math.floor(index * days / bucketCount);
+      return { count: 0, start: new Date(sinceDate.getTime() + startOffset * 86400000) };
+    });
+    orders.forEach(order => {
+      const date = new Date(order.created_at);
+      const offset = Math.max(0, Math.floor((new Date(date.getFullYear(),date.getMonth(),date.getDate()) - sinceDate) / 86400000));
+      const bucketIndex = Math.min(bucketCount - 1, Math.floor(offset * bucketCount / days));
+      if (buckets[bucketIndex]) buckets[bucketIndex].count += 1;
+    });
+    const maxCount = Math.max(1, ...buckets.map(bucket => bucket.count));
+    if (chartEl) {
+      chartEl.innerHTML = buckets.map((bucket, index) => {
+        const height = Math.max(5, Math.round(bucket.count / maxCount * 100));
+        const label = bucket.start.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+        return `<div class="gumbo-chart-column" title="${label}: ${bucket.count} pedido(s)"><div class="gumbo-chart-bar" style="height:${height}%"></div><strong>${bucket.count}</strong><small>${label}</small></div>`;
+      }).join("");
+      chartEl.setAttribute("aria-label", `Pedidos por intervalo: ${orders.length} pedidos nos últimos ${days} dias`);
+    }
+    if (messageEl) messageEl.textContent = orders.length >= 1000 ? "Relatório limitado aos 1.000 pedidos mais recentes do período." : `Dados atualizados em ${new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"})}.` + (productsResult.error ? " O resumo de produtos não pôde ser carregado." : "");
+  } catch (error) {
+    console.error("Erro ao carregar relatório operacional:", error);
+    if (messageEl) messageEl.textContent = "Não foi possível carregar o relatório. Verifique a conexão e as permissões do banco.";
+    if (chartEl) chartEl.textContent = "Dados indisponíveis.";
+  }
+}
+document.querySelector("#refresh-performance")?.addEventListener("click", loadAdminPerformance);
+document.querySelector("#performance-period")?.addEventListener("change", loadAdminPerformance);
+
+/* =========================================================
    ACESSO
 ========================================================= */
 
@@ -1878,6 +1982,7 @@ async function checkAdminAccess(){
     adminPanel.classList.remove("hidden");
     startAdminLiveMetrics();
     loadAdminOperationalStats();
+    loadAdminPerformance();
     if (!window.__gumboAdminStatsTimer) {
       window.__gumboAdminStatsTimer = window.setInterval(() => {
         if (!adminPanel.classList.contains("hidden")) loadAdminOperationalStats();
@@ -2231,6 +2336,24 @@ const productName =
 
 const productCategory =
   document.querySelector("#product-category");
+const productGame = document.querySelector("#product-game");
+const productMm2Category = document.querySelector("#product-mm2-category");
+productMm2Category?.addEventListener("change", () => { productCategory.value = productMm2Category.value; });
+function syncProductGameFields() {
+  const isMm2 = productGame?.value === "mm2";
+  const rarity = document.querySelector("#rarity-choice");
+  if (rarity) rarity.hidden = isMm2;
+  if (productMm2Category) { productMm2Category.hidden = !isMm2; if (isMm2 && !productMm2Category.value) productMm2Category.value = "Godly"; if (isMm2) productCategory.value = productMm2Category.value; else if (["Godly","Ancient","Unique","Vintage","Legendary","Rare","Uncommon","Common"].includes(productCategory.value)) setProductRarity("Comum"); }
+  const eventField = document.querySelector("#product-event-choice")?.closest(".form-field");
+  if (eventField) eventField.hidden = isMm2;
+  const categoryLabel = document.querySelector("#product-category")?.previousElementSibling;
+  if (categoryLabel) categoryLabel.textContent = isMm2 ? "Categoria MM2" : "Raridade FTF";
+  const nameLabel = document.querySelector('label[for="product-name"]');
+  if (nameLabel) nameLabel.textContent = isMm2 ? "Nome da faca ou arma" : "Nome da marreta";
+  if (formTitle) formTitle.textContent = isMm2 ? (editingProductId ? "Editar item MM2" : "Adicionar item MM2") : (editingProductId ? "Editar marreta" : "Adicionar marreta");
+  if (saveProductButton) saveProductButton.textContent = editingProductId ? "Salvar alterações" : (isMm2 ? "Salvar item MM2" : "Salvar marreta");
+}
+productGame?.addEventListener("change", syncProductGameFields);
 
 const rarityChoiceButtons = [...document.querySelectorAll(".rarity-choice-btn")];
 function setProductRarity(value) {
@@ -2379,7 +2502,7 @@ function setupAdminSearch(inputSelector, listSelector, itemSelector, emptyMessag
   input.addEventListener("input", () => applyAdminSearch(inputSelector, listSelector, itemSelector, emptyMessage));
 }
 
-setupAdminSearch("#products-search", "#products-list", ".product-admin-item", "Nenhuma marreta corresponde à sua busca.");
+setupAdminSearch("#products-search", "#products-list", ".product-admin-item", "Nenhum produto corresponde à sua busca.");
 document.querySelector("#show-inactive-products")?.addEventListener("change", loadProducts);
 setupAdminSearch("#orders-search", "#orders-list", ".order-card", "Nenhum pedido corresponde à sua busca.");
 setupAdminSearch("#order-history-search", "#order-history-list", ".order-card", "Nenhum pedido no histórico corresponde à sua busca.");
@@ -2397,16 +2520,17 @@ function openProductForm(product=null){
 
   if(product){
 
-    editingProductId =
-      product.id;
+    editingProductId = product.id;
+    productGame.value = String(product.game || "ftf").toLowerCase() === "mm2" ? "mm2" : "ftf";
+    syncProductGameFields();
 
-    formTitle.textContent =
-      "Editar marreta";
+    formTitle.textContent = productGame.value === "mm2" ? "Editar item MM2" : "Editar marreta";
 
     productName.value =
       product.name || "";
 
-    setProductRarity(product.category || "Comum");
+    if (productGame.value === "mm2") { if (productMm2Category) productMm2Category.value = product.category || "Godly"; productCategory.value = product.category || "Godly"; }
+    else setProductRarity(product.category || "Comum");
     window.__thouneSelectEvent?.(product.event_name || "");
 
     productPrice.value =
@@ -2444,9 +2568,10 @@ function openProductForm(product=null){
   }else{
 
     editingProductId = null;
+    productGame.value = "ftf";
+    syncProductGameFields();
 
-    formTitle.textContent =
-      "Adicionar marreta";
+    formTitle.textContent = "Adicionar marreta";
 
     productName.value = "";
 
@@ -2491,6 +2616,9 @@ function closeProductForm(){
   productForm.classList.add("hidden");
 
   editingProductId = null;
+  productGame.value = "ftf";
+  if (productMm2ServerUrl) productMm2ServerUrl.value = "";
+  syncProductGameFields();
 
   productFormMessage.textContent = "";
 
@@ -2592,7 +2720,7 @@ async function loadProducts(){
     productsList.innerHTML = `
       <div class="empty-products">
         <div style="font-size:40px">📦</div>
-        <p>Nenhuma marreta cadastrada ainda.</p>
+        <p>Nenhum produto cadastrado ainda.</p>
       </div>
     `;
 
@@ -2640,8 +2768,7 @@ async function loadProducts(){
     const name =
       document.createElement("strong");
 
-    name.textContent =
-      product.name || "Sem nome";
+    name.textContent = `${String(product.game || "ftf").toLowerCase() === "mm2" ? "🗡️ MM2 · " : "🔨 FTF · "}${product.name || "Sem nome"}`;
 
 
     const meta =
@@ -2786,7 +2913,7 @@ async function loadProducts(){
 
   });
 
-  applyAdminSearch("#products-search", "#products-list", ".product-admin-item", "Nenhuma marreta corresponde à sua busca.");
+  applyAdminSearch("#products-search", "#products-list", ".product-admin-item", "Nenhum produto corresponde à sua busca.");
 }
 
 
@@ -2822,10 +2949,11 @@ saveProductButton.addEventListener(
       productActive.checked;
 
 
+
     if(!name){
 
       productFormMessage.textContent =
-        "Informe o nome da marreta.";
+        productGame.value === "mm2" ? "Informe o nome da faca ou arma." : "Informe o nome da marreta.";
 
       return;
     }
@@ -2901,8 +3029,9 @@ if(
 
         price,
 
-        category,
-        event_name: document.getElementById("product-event")?.value || null,
+        category: productGame.value === "mm2" ? (productCategory.value || "Godly") : category,
+        game: productGame.value === "mm2" ? "mm2" : "ftf",
+        event_name: productGame.value === "mm2" ? null : (document.getElementById("product-event")?.value || null),
 
         image:
           image || null,
@@ -3448,7 +3577,7 @@ async function markDelivered(orderId){
     return;
   }
   if(deliveredOrder.customer_id){
-    const {error: notificationError}=await supabaseClient.from("notifications").insert({customer_id:deliveredOrder.customer_id,title:"Pedido entregue 🎉",message:"Parabéns! Obrigado pela compra. Esperamos ver você novamente na Thoune Store. Sua avaliação está disponível no painel do pedido.",type:"order_delivered"});
+    const {error: notificationError}=await supabaseClient.from("notifications").insert({customer_id:deliveredOrder.customer_id,title:"Pedido entregue 🎉",message:"Parabéns! Obrigado pela compra. Esperamos ver você novamente na Gumbo Store. Sua avaliação está disponível no painel do pedido.",type:"order_delivered"});
     if(notificationError) console.error("Não foi possível notificar o cliente sobre a entrega:", notificationError);
   }
   await loadOrders(orderId);
@@ -4291,7 +4420,7 @@ async function loadDeliverySettings(){
     await supabaseClient
       .from("store_settings")
       .select(
-        "pix_key, delivery_bot_username, delivery_bot_url, join_open"
+        "pix_key, delivery_bot_username, delivery_bot_url, mm2_server_url, join_open"
       )
       .eq(
         "id",
@@ -4321,6 +4450,8 @@ async function loadDeliverySettings(){
 
   deliveryBotUrl.value =
     data?.delivery_bot_url || "";
+  const mm2ServerUrl = document.querySelector("#mm2-server-url");
+  if (mm2ServerUrl) mm2ServerUrl.value = data?.mm2_server_url || "";
 
   joinOpen.checked =
     data?.join_open !== false;
@@ -4343,6 +4474,11 @@ document
         deliveryBotUsername.value.trim();
       const botUrl =
         deliveryBotUrl.value.trim();
+      const mm2ServerUrl = document.querySelector("#mm2-server-url")?.value.trim() || "";
+      if (mm2ServerUrl) {
+        try { const parsed = new URL(mm2ServerUrl); if (parsed.protocol !== "https:" || !/(^|\.)roblox\.com$/i.test(parsed.hostname)) throw new Error("invalid"); }
+        catch { deliveryMessage.textContent = "Informe um link HTTPS válido do Roblox para o servidor MM2."; deliveryMessage.className = "message error-message"; return; }
+      }
 
 
       const {
@@ -4360,6 +4496,8 @@ document
 
             delivery_bot_url:
               botUrl || null,
+
+            mm2_server_url: mm2ServerUrl || null,
 
             join_open:
               joinOpen.checked,
@@ -4634,7 +4772,7 @@ async function updateReviewStatus(reviewId, status){
     const { error: notificationError } = await supabaseClient.from("notifications").insert({
       customer_id: review.customer_id,
       title: "Sua avaliação foi retirada",
-      message: "Sua avaliação foi retirada pela equipe da Thoune Store. Motivo: " + moderationReason + " Se precisar de esclarecimentos, entre em contato com o suporte.",
+      message: "Sua avaliação foi retirada pela equipe da Gumbo Store. Motivo: " + moderationReason + " Se precisar de esclarecimentos, entre em contato com o suporte.",
       type: "review_rejected"
     });
     if (notificationError) console.error("Não foi possível notificar o cliente sobre a avaliação:", notificationError);
@@ -4881,3 +5019,11 @@ checkAdminAccess().catch((err) => {
 </body>
       </html>
 
+
+
+<style id="gumbo-performance-dashboard-v1">
+.gumbo-performance{margin:18px 0 28px;padding:20px;border:1px solid rgba(69,157,255,.32);border-radius:22px;background:linear-gradient(145deg,rgba(9,35,74,.94),rgba(3,15,36,.97));box-shadow:0 16px 38px rgba(0,0,0,.22)}
+.gumbo-performance-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.gumbo-performance-head .eyebrow{margin:0 0 5px;color:#8bcaff;font-size:11px;letter-spacing:.15em}.gumbo-performance-head h2{margin:0;color:#f1f8ff;font-size:21px}.gumbo-performance-head p:last-child{margin:5px 0 0;color:#9bb9da;font-size:12px}.gumbo-performance-controls{display:flex;align-items:center;gap:8px}.gumbo-performance-controls select{min-height:38px;padding:7px 10px;border:1px solid rgba(83,164,255,.45);border-radius:10px;background:#03152e;color:#eaf5ff}.gumbo-performance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.gumbo-performance-grid article{min-width:0;padding:14px;border:1px solid rgba(77,157,245,.22);border-radius:15px;background:rgba(2,13,32,.7)}.gumbo-performance-grid span,.gumbo-performance-grid small{display:block;color:#a9c6e5;font-size:12px}.gumbo-performance-grid strong{display:block;margin:8px 0 4px;color:#f7fbff;font-size:clamp(19px,2.3vw,27px);overflow-wrap:anywhere}.gumbo-performance-chart-wrap{margin-top:16px;padding:14px;border:1px solid rgba(77,157,245,.18);border-radius:15px;background:rgba(2,13,32,.48)}.gumbo-performance-chart-title{display:flex;justify-content:space-between;gap:10px;color:#eaf5ff}.gumbo-performance-chart-title small{color:#91afd0}.gumbo-performance-chart{height:150px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;align-items:end;margin-top:12px}.gumbo-chart-column{height:100%;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.gumbo-chart-column strong{font-size:11px;color:#d9edff}.gumbo-chart-column small{font-size:10px;color:#88a9cc}.gumbo-chart-bar{width:min(100%,34px);min-height:5px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#64c8ff,#0875d1);box-shadow:0 0 14px rgba(33,145,255,.2);transition:height .3s ease}.gumbo-performance-message{margin:12px 0 0;color:#8faecc;font-size:11px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:760px){.gumbo-performance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gumbo-performance-head{align-items:flex-start;flex-direction:column}.gumbo-performance-controls{width:100%}.gumbo-performance-controls select{flex:1}.gumbo-performance-chart{gap:5px}}
+@media(max-width:420px){.gumbo-performance{padding:14px}.gumbo-performance-grid article{padding:11px}.gumbo-performance-grid strong{font-size:19px}.gumbo-performance-chart-wrap{padding:10px}.gumbo-performance-chart-title{flex-direction:column;gap:3px}}
+</style>

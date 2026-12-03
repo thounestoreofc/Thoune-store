@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta
     name="description"
-    content="Gumbo Store — marretas para Flee the Facility."
+    content="Gumbo Store — itens digitais para Flee the Facility e Murder Mystery 2."
   >
 
   <meta name="theme-color" content="#061a36">
@@ -102,7 +102,7 @@
       <div class="welcome-mark welcome-logo-mark"><img src="gumbo-perfil.webp" alt="Foto de perfil da Gumbo Store com o mascote azul"></div>
       <p class="welcome-kicker">FLEE THE FACILITY</p>
       <h1>Gumbo <span>Store</span></h1>
-      <p class="welcome-subtitle" id="welcome-subtitle" aria-live="polite">Encontre a marreta que combina com você.</p>
+      <p class="welcome-subtitle" id="welcome-subtitle" aria-live="polite">Itens digitais para seus jogos favoritos.</p>
       <div class="welcome-loading-status" aria-live="polite">
         <strong id="welcome-loading-label">CARREGANDO LOJA...</strong>
         <span id="welcome-loading-percent">0%</span>
@@ -219,13 +219,9 @@
             CATÁLOGO
           </p>
 
-          <h2>
-            Marretas disponíveis
-          </h2>
+          <h2 id="catalog-title">Marretas disponíveis</h2>
 
-          <p>
-            Encontre sua próxima marreta sem complicação.
-          </p>
+          <p id="catalog-subtitle">Encontre sua próxima marreta sem complicação.</p>
 
         </div>
 
@@ -255,7 +251,7 @@
             type="search"
             placeholder="Pesquisar marreta pelo nome"
             autocomplete="off"
-            aria-label="Pesquisar marreta"
+            aria-label="Pesquisar produto"
           >
 
         </label>
@@ -299,6 +295,12 @@
 
       </div>
 
+
+      <!-- JOGO: FTF / MM2 -->
+      <div class="gumbo-game-switch" id="gumbo-game-switch" role="group" aria-label="Escolher jogo">
+        <button type="button" class="gumbo-game-tab is-active" data-game="ftf" aria-pressed="true"><span>🔨</span><strong>Flee the Facility</strong><small>Marretas</small></button>
+        <button type="button" class="gumbo-game-tab" data-game="mm2" aria-pressed="false"><span>🗡️</span><strong>Murder Mystery 2</strong><small>Facas e armas</small></button>
+      </div>
 
       <!-- CATEGORIAS -->
 
@@ -387,9 +389,7 @@
           <span class="clear-filter-symbol" aria-hidden="true">↻</span>
         </span>
 
-        <h3>
-          Nenhuma marreta encontrada
-        </h3>
+        <h3 id="catalog-empty-title">Nenhuma marreta encontrada</h3>
 
         <p>
           Tente outro nome, categoria ou limpe os filtros para ver todo o catálogo.
@@ -416,9 +416,7 @@
 
         <div class="loading-spinner"></div>
 
-        <p>
-          Carregando marretas...
-        </p>
+        <p id="catalog-loading-text">Carregando catálogo...</p>
 
       </div>
 
@@ -556,7 +554,7 @@
           </summary>
 
           <p>
-            Escolha as marretas, ajuste as quantidades no carrinho e use “Realizar compra” quando a loja estiver online.
+            Escolha os itens, ajuste as quantidades no carrinho e use “Realizar compra” quando a loja estiver online.
           </p>
 
         </details>
@@ -584,7 +582,7 @@
 
         <details>
           <summary>Posso cancelar um pedido?</summary>
-          <p>Antes de enviar o comprovante, se você ainda não fez o Pix, pode usar o botão de cancelamento na tela de pagamento. Depois que o comprovante for enviado, o botão de cancelamento fica bloqueado e você deve tocar em “Já fiz o Pix — verificar pagamento”. Se sair da tela antes de concluir o pagamento, o pedido poderá ser cancelado e será necessário iniciar uma nova compra ao retornar.</p>
+          <p>Antes de enviar o comprovante, se você ainda não fez o Pix, pode usar o botão de cancelamento na tela de pagamento. Depois que o comprovante for enviado, o botão de cancelamento fica bloqueado e você deve tocar em “Já fiz o Pix — verificar pagamento”. Fechar a tela, atualizar a página ou sair do site não cancela o pedido: ao retornar pelo mesmo navegador e aparelho, a loja tentará restaurar a etapa do pedido. Se você já pagou, não faça outro Pix; guarde o comprovante e fale com o suporte caso o pedido não apareça.</p>
         </details>
 
         <details>
@@ -604,7 +602,7 @@
 
         <details>
           <summary>O que acontece se eu sair do site durante o pagamento?</summary>
-          <p>Se você sair antes de enviar o comprovante e solicitar a verificação, o pedido poderá ser cancelado. Ao voltar, confira o status e, se necessário, inicie uma nova compra. Se você já pagou, não faça outro Pix: entre em contato com o suporte e guarde o comprovante.</p>
+          <p>Fechar a página, trocar de aplicativo ou atualizar o navegador não cancela o pedido. A loja salva uma credencial privada no mesmo navegador e aparelho e tenta recuperar o pedido quando você voltar. Se limpar os dados do navegador ou trocar de aparelho, a recuperação automática pode não estar disponível; nesse caso, não faça outro Pix e entre em contato com o suporte informando os dados da compra e enviando o comprovante.</p>
         </details>
 
         <details>
@@ -633,7 +631,7 @@
     aria-hidden="true"
     role="dialog"
     aria-modal="true"
-    aria-label="Detalhes da marreta"
+    aria-label="Detalhes do produto"
   >
 
     <div
@@ -832,9 +830,10 @@
 
       <div class="checkout-content">
 
-        <details class="checkout-collapsible checkout-delivery-info">
-          <summary>🚚 Entrega manual — Gumbo Store <span>Saiba mais</span></summary>
-          <p>Não usamos bot automático. As entregas são realizadas manualmente pela Gumbo Store, seguindo a ordem dos pedidos pagos.</p>
+        <details class="checkout-collapsible checkout-delivery-info" id="checkout-delivery-info">
+          <summary id="checkout-delivery-summary">🚚 Entrega Flee the Facility <span>Saiba mais</span></summary>
+          <p id="checkout-delivery-description">A entrega de Flee the Facility é organizada pelo bot de entrega indicado pela Gumbo Store após a confirmação do pagamento.</p>
+          <a id="checkout-delivery-link" class="checkout-server-link hidden" href="#" target="_blank" rel="noopener noreferrer">Abrir link de entrega ↗</a>
         </details>
 
         <!-- ==============================================
@@ -1111,7 +1110,7 @@
           <p>A entrega das marretas ocorre após a confirmação do pagamento e segue as instruções apresentadas pela loja.</p>
         </section>
 <section><h3>Dados informados</h3><p>Informe corretamente seu usuário do TikTok, seu usuário do Roblox e o nome do remetente do Pix.</p></section>
-        <section><h3>Entrega digital</h3><p>As marretas são itens digitais. Após a confirmação do pagamento, a loja utiliza os dados informados para realizar a entrega.</p></section>
+        <section><h3>Entrega digital</h3><p>Todos os produtos são itens digitais. O método de entrega é informado no checkout de acordo com o jogo selecionado.</p></section>
         <section><h3>Disponibilidade da loja</h3><p>Quando o atendimento estiver offline, novas compras podem ficar temporariamente indisponíveis até a loja voltar a operar.</p></section>
         <section><h3>Preços e descontos</h3><p>O valor final mostrado no checkout é calculado com base no produto e nas configurações de desconto vigentes no momento do pedido.</p></section>
         <section><h3>Avaliações</h3><p>As avaliações publicadas pela loja ficam disponíveis para consulta na página.</p></section>

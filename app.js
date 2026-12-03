@@ -52,6 +52,7 @@ let storeSettings = {
 };
 let currentEventFilter = "";
 let currentCategory = "Todas";
+let currentGame = "ftf";
 let currentSearch = "";
 let currentSort = "popular";
 let currentReviewSort = "recent";
@@ -388,11 +389,11 @@ async function loadProducts() {
 }
 
 function getFilteredProducts() {
-  let result = [...products];
+  let result = [...products].filter(p => String(p.game || "ftf").toLowerCase() === currentGame);
   if (currentCategory !== "Todas") {
     result = result.filter(p => String(p.category || "").toLowerCase() === currentCategory.toLowerCase());
   }
-  if (currentEventFilter) result = result.filter(p => String(p.event_name || "") === currentEventFilter);
+  if (currentGame === "ftf" && currentEventFilter) result = result.filter(p => String(p.event_name || "") === currentEventFilter);
   if (currentSearch) {
     const q = currentSearch.toLowerCase();
     result = result.filter(p => String(p.name || "").toLowerCase().includes(q) || String(p.category || "").toLowerCase().includes(q));
@@ -555,6 +556,19 @@ function renderCheckout() {
   const total = cart.reduce((sum,item) => sum + (Number(item.price)||0)*(Number(item.qty)||0), 0);
   if ($("#checkout-total")) $("#checkout-total").textContent = money(total);
   if ($("#checkout-pix-key")) $("#checkout-pix-key").textContent = storeSettings.pix_key || "Pix indisponível";
+  const checkoutGame = cart.some(item => item.game === "mm2") ? "mm2" : "ftf";
+  const deliverySummary = $("#checkout-delivery-summary");
+  const deliveryDescription = $("#checkout-delivery-description");
+  const deliveryLink = $("#checkout-delivery-link");
+  if (checkoutGame === "mm2") {
+    if (deliverySummary) deliverySummary.innerHTML = "🗡️ Entrega Murder Mystery 2 <span>Saiba mais</span>";
+    if (deliveryDescription) deliveryDescription.textContent = "Por segurança, o link do servidor privado será liberado somente depois que o pagamento for confirmado.";
+    if (deliveryLink) { deliveryLink.href = "#"; deliveryLink.classList.add("hidden"); deliveryLink.textContent = "O link será liberado após a confirmação do pagamento"; }
+  } else {
+    if (deliverySummary) deliverySummary.innerHTML = "🔨 Entrega Flee the Facility <span>Saiba mais</span>";
+    if (deliveryDescription) deliveryDescription.textContent = "O perfil do bot de entrega será apresentado depois que o pagamento for confirmado.";
+    if (deliveryLink) { deliveryLink.href = "#"; deliveryLink.classList.add("hidden"); deliveryLink.textContent = "O bot será liberado após a confirmação do pagamento"; }
+  }
   if ($("#checkout-tiktok")) $("#checkout-tiktok").value = "";
   if ($("#checkout-roblox")) $("#checkout-roblox").value = "";
   if ($("#checkout-pix-name")) $("#checkout-pix-name").value = "";
@@ -565,7 +579,8 @@ function renderCheckout() {
 
 async function openCheckout() {
   const cart = loadCart();
-  if (!cart.length) return toast("Adicione pelo menos uma marreta ao carrinho.");
+  if (!cart.length) return toast("Adicione pelo menos um produto ao carrinho.");
+  if (cart.some(item => (item.game || "ftf") !== (cart[0].game || "ftf"))) return toast("Separe os produtos por jogo: não é possível finalizar FTF e MM2 no mesmo pedido.", "error");
   if (!storeSettings.online) return toast("O atendimento está offline no momento.");
   // Uma nova sessão de checkout invalida respostas antigas de pedidos anteriores.
   guestOrderSessionToken += 1;
@@ -704,6 +719,10 @@ async function createGuestOrder() {
   try {
     sessionStorage.setItem("gumbo-cancel-cart-snapshot", JSON.stringify({ orderId: String(orderId), items: cart }));
   } catch (snapshotError) { console.warn("Não foi possível guardar a cópia temporária do carrinho:", snapshotError); }
+  try {
+    const mm2Item = cart.find(item => item.game === "mm2");
+    sessionStorage.setItem("gumbo-order-delivery-meta", JSON.stringify({ orderId: String(orderId), game: mm2Item ? "mm2" : "ftf" }));
+  } catch (metaError) { console.warn("Não foi possível guardar temporariamente os dados de entrega:", metaError); }
   clearCart();
   syncCartUI();
   renderCart([]);
@@ -1091,80 +1110,39 @@ async function uploadGuestPaymentProof(orderId) {
   }
 }
 
-function renderGuestDeliveryPanel(order) {
+async function renderGuestDeliveryPanel(order) {
   setPendingGuestOrderId(order.id);
   const content = $("#checkout-section .checkout-content");
   if (!content) return;
   const orderShort = String(order.id).slice(0, 8).toUpperCase();
-  const deliveryUser = order.delivery_bot_username || "Usuário de entrega não configurado";
+  let isMm2 = order.delivery_game === "mm2";
+  let serverUrl = "";
+  const accessToken = getPendingGuestOrderAccessToken(order.id);
+  if (accessToken && (isMm2 || !order.delivery_game)) {
+    try {
+      const { data: linkData, error: linkError } = await supabaseClient.rpc("get_guest_order_delivery_link", { p_order_id: order.id, p_access_token: accessToken });
+      if (linkError) console.warn("Não foi possível carregar o link privado MM2:", linkError.message);
+      else if (linkData?.success === true) { isMm2 = true; serverUrl = String(linkData.url || ""); }
+    } catch (linkError) { console.warn("Falha ao carregar o link privado MM2:", linkError); }
+  }
+  const deliveryTitle = isMm2 ? "🗡️ ENTREGA MURDER MYSTERY 2" : "🔨 ENTREGA FLEE THE FACILITY";
+  const deliveryInstructions = isMm2
+    ? (serverUrl ? `<a class="checkout-server-link" href="${escapeHtml(serverUrl)}" target="_blank" rel="noopener noreferrer">Entrar no servidor privado MM2 ↗</a><p style="margin-top:10px;">Abra o Roblox pelo link acima e aguarde as instruções da loja para concluir a entrega.</p>` : `<p>O link do servidor não foi recuperado nesta sessão. Entre em contato com o suporte antes de realizar qualquer outra ação.</p>`)
+    : `<p>Use o perfil do bot de entrega da Gumbo Store para continuar. ${storeSettings.delivery_bot_url ? `<a class="checkout-server-link" href="${escapeHtml(storeSettings.delivery_bot_url)}" target="_blank" rel="noopener noreferrer">Abrir bot de entrega ↗</a>` : "O link do bot não está configurado; fale com o suporte."}</p><div><strong>🤖 Bot de entrega:</strong> ${escapeHtml(order.delivery_bot_username || "Não configurado")}</div>`;
   content.innerHTML = `
     <div class="checkout-success-card guest-status-panel" data-order-id="${escapeHtml(order.id)}" style="padding:24px;text-align:center;">
-      <div style="font-size:42px;margin-bottom:10px;">🚚</div>
-      <p class="eyebrow">DADOS DE ENTREGA</p>
+      <div style="font-size:42px;margin-bottom:10px;">${isMm2 ? "🗡️" : "🔨"}</div>
+      <p class="eyebrow">${deliveryTitle}</p>
       <h2 style="margin:8px 0;">Pagamento confirmado ✓</h2>
-      <p>Pagamento confirmado. Sua entrega será realizada manualmente pela Gumbo Store.</p>
+      <p>Pagamento confirmado. Siga as orientações abaixo para receber seu item.</p>
       <div class="guest-delivery-data" style="text-align:left;margin:18px 0;padding:16px;border:1px solid rgba(95,205,219,.2);border-radius:16px;background:rgba(6,26,34,.7);">
-        <div><strong>👤 Usuário de entrega:</strong> ${escapeHtml(deliveryUser)}</div>
-        <button type="button" class="secondary-button full" id="copy-delivery-user" style="margin-top:10px;">📋 Copiar usuário de entrega</button>
+        <div><strong>👤 Usuário Roblox:</strong> ${escapeHtml(order.delivery_username || "Não informado")}</div>
         <div style="margin-top:10px;"><strong>📦 Pedido:</strong> #${escapeHtml(orderShort)}</div>
-      </div>
-      <div class="manual-delivery-notice join-open-notice" style="text-align:left;border:1px solid #28b8ed;background:rgba(22,151,219,.12);border-radius:14px;padding:14px;margin:12px 0 16px;">
-        <strong>🟢 Join aberto</strong>
-        <p style="margin:8px 0 0;">Entre no Roblox, procure pelo usuário de entrega informado acima e entre no mesmo servidor (server).</p>
+        ${deliveryInstructions}
       </div>
       <button type="button" class="secondary-button full" id="guest-finish" style="margin-top:8px;">Fechar</button>
     </div>`;
   resetPanelScroll($("#checkout-section"));
-  $("#copy-delivery-user")?.addEventListener("click", async () => {
-    let copied = false;
-
-    // Tente primeiro a Clipboard API. Se ela existir, mas o navegador bloquear
-    // a escrita (permissão/ambiente), ainda tentamos o método compatível.
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(deliveryUser);
-        copied = true;
-      }
-    } catch (error) {
-      console.warn("Clipboard API indisponível; tentando método alternativo.", error);
-    }
-
-    if (!copied) {
-      let helper;
-      try {
-        helper = document.createElement("textarea");
-        helper.value = deliveryUser;
-        helper.setAttribute("readonly", "");
-        helper.setAttribute("aria-hidden", "true");
-        helper.style.position = "fixed";
-        helper.style.top = "0";
-        helper.style.left = "0";
-        helper.style.width = "1px";
-        helper.style.height = "1px";
-        helper.style.padding = "0";
-        helper.style.border = "0";
-        helper.style.opacity = "0.01";
-        helper.style.fontSize = "16px";
-        document.body.appendChild(helper);
-        helper.focus({ preventScroll: true });
-        helper.select();
-        helper.setSelectionRange(0, helper.value.length);
-        copied = document.execCommand("copy");
-      } catch (error) {
-        console.warn("Cópia alternativa indisponível.", error);
-      } finally {
-        helper?.remove();
-      }
-    }
-
-    if (copied) {
-      toast("Usuário de entrega copiado.");
-    } else {
-      // Último recurso para navegadores que bloqueiam a cópia automática.
-      window.prompt("Copie o usuário de entrega:", deliveryUser);
-      toast("Se a janela abriu, copie o usuário manualmente.", "error");
-    }
-  });
   $("#guest-finish")?.addEventListener("click", () => {
     // Oculta somente a tela. O pedido permanece recuperável até a entrega real.
     closePanel($("#checkout-section"));
@@ -1220,15 +1198,26 @@ async function pollGuestOrderStatus(orderId) {
   }
   const status = String(data.status || "");
   if (status === "payment_confirmed" || status === "awaiting_delivery") {
+    let deliveryMeta = {};
     try {
+      const savedMeta = JSON.parse(sessionStorage.getItem("gumbo-order-delivery-meta") || "null");
+      if (savedMeta?.orderId === String(orderId)) {
+        deliveryMeta = savedMeta.game === "mm2" ? { delivery_game: "mm2" } : { delivery_game: "ftf" };
+        sessionStorage.removeItem("gumbo-order-delivery-meta");
+      }
       const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
-      if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+      if (snapshot?.orderId === String(orderId)) {
+        const snapshotItems = Array.isArray(snapshot.items) ? snapshot.items : [];
+        const mm2Item = snapshotItems.find(item => item.game === "mm2");
+        if (!deliveryMeta.delivery_game) deliveryMeta = mm2Item ? { delivery_game: "mm2" } : { delivery_game: "ftf" };
+        sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+      }
     } catch (_) {}
     const currentDeliveryPanel = $("#checkout-section .guest-status-panel");
     const sameDeliveryOrder = currentDeliveryPanel?.dataset.orderId === String(orderId)
-      && Boolean($("#copy-delivery-user"));
+      && Boolean($("#guest-finish"));
     if (!sameDeliveryOrder) {
-      renderGuestDeliveryPanel({ ...data, id: orderId, status });
+      renderGuestDeliveryPanel({ ...data, ...deliveryMeta, id: orderId, status });
       openPanel($("#checkout-section"));
       toast("Pagamento confirmado! A entrega será iniciada pela loja.");
     }
@@ -1343,11 +1332,22 @@ async function restoreGuestOrderStatus({ force = false, reason = "startup" } = {
     return;
   }
   if (status === "payment_confirmed" || status === "awaiting_delivery") {
+    let deliveryMeta = {};
     try {
+      const savedMeta = JSON.parse(sessionStorage.getItem("gumbo-order-delivery-meta") || "null");
+      if (savedMeta?.orderId === String(orderId)) {
+        deliveryMeta = savedMeta.game === "mm2" ? { delivery_game: "mm2" } : { delivery_game: "ftf" };
+        sessionStorage.removeItem("gumbo-order-delivery-meta");
+      }
       const snapshot = JSON.parse(sessionStorage.getItem("gumbo-cancel-cart-snapshot") || "null");
-      if (snapshot?.orderId === String(orderId)) sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+      if (snapshot?.orderId === String(orderId)) {
+        const snapshotItems = Array.isArray(snapshot.items) ? snapshot.items : [];
+        const mm2Item = snapshotItems.find(item => item.game === "mm2");
+        if (!deliveryMeta.delivery_game) deliveryMeta = mm2Item ? { delivery_game: "mm2" } : { delivery_game: "ftf" };
+        sessionStorage.removeItem("gumbo-cancel-cart-snapshot");
+      }
     } catch (_) {}
-    renderGuestDeliveryPanel(data);
+    renderGuestDeliveryPanel({ ...data, ...deliveryMeta });
     openPanel($("#checkout-section"));
     return;
   }
@@ -1659,6 +1659,30 @@ function setupEvents() {
   $("#search-input")?.addEventListener("input", e => { currentSearch=normalizeText(e.target.value); renderCatalog(); });
   $("#sort-select")?.addEventListener("change", e => { currentSort=e.target.value; renderCatalog(); });
   $("#clear-search-button")?.addEventListener("click", resetCatalogFilters);
+  $$("[data-game]").forEach(button => button.addEventListener("click", () => {
+    const nextGame = button.dataset.game === "mm2" ? "mm2" : "ftf";
+    if (nextGame === currentGame) return;
+    currentGame = nextGame;
+    currentCategory = "Todas";
+    currentEventFilter = "";
+    $$("[data-game]").forEach(tab => { const active = tab === button; tab.classList.toggle("is-active", active); tab.setAttribute("aria-pressed", active ? "true" : "false"); });
+    $$(".category").forEach(b => b.classList.toggle("active", b.dataset.category === "Todas"));
+    $$(".event-filter-option").forEach(b => b.classList.toggle("active", !b.dataset.eventFilter));
+    const eventDivider = $(".event-sort-divider"); if (eventDivider) eventDivider.hidden = currentGame === "mm2";
+    $$(".event-filter-option").forEach(b => b.hidden = currentGame === "mm2" && Boolean(b.dataset.eventFilter));
+    const rarityNames = currentGame === "mm2" ? ["Todas","Godly","Ancient","Unique","Vintage","Legendary","Rare","Uncommon","Common"] : ["Todas","Lendária","Épica","Rara","Comum","Exclusiva","Atualização"];
+    const categoryRow = $("#category-row");
+    if (categoryRow) categoryRow.innerHTML = rarityNames.map((name,index) => `<button type="button" class="category ${index===0?"active":""}" data-category="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join("");
+    $$(".category").forEach(category => category.addEventListener("click", () => { currentCategory=category.dataset.category||"Todas"; $$(".category").forEach(b=>b.classList.toggle("active",b===category)); renderCatalog(); }));
+    const isMm2 = currentGame === "mm2";
+    const search = $("#search-input"); if (search) search.placeholder = isMm2 ? "Buscar faca, arma ou raridade..." : "Buscar marreta...";
+    const catalogTitle = $("#catalog-title"); if (catalogTitle) catalogTitle.textContent = isMm2 ? "Facas e armas disponíveis" : "Marretas disponíveis";
+    const catalogSubtitle = $("#catalog-subtitle"); if (catalogSubtitle) catalogSubtitle.textContent = isMm2 ? "Encontre seus itens favoritos de Murder Mystery 2." : "Encontre sua próxima marreta sem complicação.";
+    const emptyTitle = $("#catalog-empty-title"); if (emptyTitle) emptyTitle.textContent = isMm2 ? "Nenhum item MM2 encontrado" : "Nenhuma marreta encontrada";
+    const loadingText = $("#catalog-loading-text"); if (loadingText) loadingText.textContent = isMm2 ? "Carregando itens de Murder Mystery 2..." : "Carregando marretas...";
+    const welcomeSubtitle = $("#welcome-subtitle"); if (welcomeSubtitle) welcomeSubtitle.textContent = isMm2 ? "Facas e armas para Murder Mystery 2." : "Encontre a marreta que combina com você.";
+    renderCatalog();
+  }));
   $$(".category").forEach(button => button.addEventListener("click", () => { currentCategory=button.dataset.category||"Todas"; $$(".category").forEach(b=>b.classList.toggle("active", b===button)); renderCatalog(); }));
   $$("[data-event-filter]").forEach(button => button.addEventListener("click", () => {
     currentEventFilter = button.dataset.eventFilter || "";
@@ -1682,11 +1706,17 @@ function setupEvents() {
         toast("Este produto está fora de estoque no momento.", "error");
         return;
       }
-      const cart=loadCart(); const found=cart.find(i=>String(i.id)===String(product.id));
+      const cart=loadCart();
+      const productGame = String(product.game || "ftf").toLowerCase() === "mm2" ? "mm2" : "ftf";
+      if (cart.length && cart.some(item => (item.game || "ftf") !== productGame)) {
+        toast("Seu carrinho só pode ter itens de um jogo por vez. Finalize ou limpe o carrinho antes de trocar de jogo.", "error");
+        return;
+      }
+      const found=cart.find(i=>String(i.id)===String(product.id));
       if(found) found.qty+=1;
-      else cart.push({id:product.id,name:product.name,price:getProductPrice(product),original_price:Number(product.price)||0,discount_percent:getDiscountPercent(product),image:product.image||"",qty:1});
+      else cart.push({id:product.id,name:product.name,price:getProductPrice(product),original_price:Number(product.price)||0,discount_percent:getDiscountPercent(product),image:product.image||"",game:productGame,qty:1});
       localStorage.setItem("thoune-cart-v2", JSON.stringify(cart));
-      syncCartUI(); toast("Marreta adicionada ao carrinho.");
+      syncCartUI(); toast(productGame === "mm2" ? "Item MM2 adicionado ao carrinho." : "Marreta adicionada ao carrinho.");
       if (add.closest("#product-modal")) closePanel($("#product-modal"));
       return;
     }
