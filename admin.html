@@ -542,6 +542,21 @@
     .rarity-choice-btn.is-selected{background:#17677a;border-color:#70d7e5;box-shadow:0 0 0 2px rgba(112,215,229,.25);color:#fff}
     @media(max-width:420px){.rarity-choice{gap:5px}.rarity-choice-btn{min-height:58px;padding:6px 2px}}
     .rarity-choice-btn:focus-visible{outline:2px solid #70d7e5;outline-offset:2px}
+    #mm2-rarity-choice{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+    #mm2-rarity-choice .mm2-rarity-btn span{display:block;font-size:clamp(9px,2.5vw,11px);font-weight:700;white-space:normal;text-align:center;line-height:1.15}
+    #mm2-rarity-choice .mm2-rarity-btn{appearance:none;-webkit-appearance:none;min-width:0;width:100%;min-height:62px;padding:8px 4px;border:2px solid #287789;border-radius:13px;font-size:21px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;position:relative;transition:filter .15s,transform .15s,box-shadow .15s}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Chroma"]{background:linear-gradient(110deg,#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#8b5cf6,#ec4899)!important;border-color:#fff!important;color:#fff!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Unique"]{background:#3b310d!important;border-color:#facc15!important;color:#ffe36e!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Ancient"]{background:#42230f!important;border-color:#f97316!important;color:#fdba74!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Godly"]{background:#40172d!important;border-color:#ec4899!important;color:#f9a8d4!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Vintage"]{background:#292044!important;border-color:#a78bfa!important;color:#c4b5fd!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Legendary"]{background:#42191c!important;border-color:#ef4444!important;color:#fca5a5!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Rare"]{background:#142e43!important;border-color:#3b82f6!important;color:#93c5fd!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Uncommon"]{background:#153626!important;border-color:#22c55e!important;color:#86efac!important}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Common"]{background:#252b35!important;border-color:#9ca3af!important;color:#d1d5db!important}
+    #mm2-rarity-choice .mm2-rarity-btn.is-selected{filter:brightness(1.2)!important;box-shadow:0 0 0 3px rgba(255,255,255,.28),0 0 16px rgba(255,255,255,.12)!important;transform:translateY(-1px)}
+    #mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Chroma"]{background-size:300% 100%!important;animation:thoune-admin-chroma 5s linear infinite}
+    @media(prefers-reduced-motion:reduce){#mm2-rarity-choice .mm2-rarity-btn[data-mm2-rarity="Chroma"]{animation:none}}
 
     .admin-page .form-field label,.admin-page .section-header h2,.admin-page .admin-header h1,.admin-page .admin-header p,.admin-page .admin-option strong,.admin-page .product-form h3,.admin-page .settings-box h3{color:#eaf8fa!important;}
 .admin-page .form-field input,.admin-page .form-field select,.admin-page .form-field textarea{background:#061a22!important;color:#eaf8fa!important;border-color:rgba(95,205,219,.18)!important;}
@@ -940,7 +955,18 @@
             <select id="product-mm2-category" aria-label="Categoria MM2" hidden>
               <option>Chroma</option><option>Unique</option><option>Ancient</option><option>Godly</option><option>Vintage</option><option>Legendary</option><option>Rare</option><option>Uncommon</option><option>Common</option>
             </select>
-            <div class="rarity-choice" id="rarity-choice" role="group" aria-label="Escolher raridade">
+            <div class="rarity-choice" id="mm2-rarity-choice" role="group" aria-label="Escolher raridade MM2" hidden>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Chroma" aria-pressed="false">🌈 <span>Chroma</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Unique" aria-pressed="false">★ <span>Unique</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Ancient" aria-pressed="false">A <span>Ancient</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Godly" aria-pressed="true">G <span>Godly</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Vintage" aria-pressed="false">V <span>Vintage</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Legendary" aria-pressed="false">L <span>Legendary</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Rare" aria-pressed="false">R <span>Rare</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Uncommon" aria-pressed="false">U <span>Uncommon</span></button>
+              <button type="button" class="mm2-rarity-btn" data-mm2-rarity="Common" aria-pressed="false">C <span>Common</span></button>
+            </div>
+            <div class="rarity-choice" id="rarity-choice" role="group" aria-label="Escolher raridade FTF">
               <button type="button" class="rarity-choice-btn" data-rarity="Lendária" aria-pressed="false">L <span>Lendária</span></button>
               <button type="button" class="rarity-choice-btn" data-rarity="Épica" aria-pressed="false">E <span>Épica</span></button>
               <button type="button" class="rarity-choice-btn" data-rarity="Rara" aria-pressed="false">R <span>Rara</span></button>
@@ -2349,12 +2375,31 @@ const productCategory =
   document.querySelector("#product-category");
 const productGame = document.querySelector("#product-game");
 const productMm2Category = document.querySelector("#product-mm2-category");
-productMm2Category?.addEventListener("change", () => { productCategory.value = productMm2Category.value; });
+const mm2RarityChoice = document.querySelector("#mm2-rarity-choice");
+const MM2_RARITIES = ["Chroma", "Unique", "Ancient", "Godly", "Vintage", "Legendary", "Rare", "Uncommon", "Common"];
+function setMm2Rarity(value) {
+  const normalized = MM2_RARITIES.includes(String(value || "")) ? String(value) : "Godly";
+  if (productMm2Category) productMm2Category.value = normalized;
+  if (productCategory) productCategory.value = normalized;
+  mm2RarityChoice?.querySelectorAll("[data-mm2-rarity]").forEach(button => {
+    const selected = button.dataset.mm2Rarity === normalized;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+  });
+}
+productMm2Category?.addEventListener("change", () => setMm2Rarity(productMm2Category.value));
+mm2RarityChoice?.addEventListener("click", event => {
+  const button = event.target.closest("button[data-mm2-rarity]");
+  if (!button) return;
+  event.preventDefault();
+  setMm2Rarity(button.dataset.mm2Rarity);
+});
 function syncProductGameFields() {
   const isMm2 = productGame?.value === "mm2";
   const rarity = document.querySelector("#rarity-choice");
   if (rarity) rarity.hidden = isMm2;
-  if (productMm2Category) { productMm2Category.hidden = !isMm2; if (isMm2 && !productMm2Category.value) productMm2Category.value = "Godly"; if (isMm2) productCategory.value = productMm2Category.value; else if (["Chroma","Unique","Ancient","Godly","Vintage","Legendary","Rare","Uncommon","Common"].includes(productCategory.value)) setProductRarity("Comum"); }
+  if (mm2RarityChoice) mm2RarityChoice.hidden = !isMm2;
+  if (productMm2Category) { productMm2Category.hidden = true; if (isMm2 && !productMm2Category.value) setMm2Rarity("Godly"); if (isMm2) setMm2Rarity(productMm2Category.value); else if (MM2_RARITIES.includes(productCategory.value)) setProductRarity("Comum"); }
   const eventField = document.querySelector("#product-event-choice")?.closest(".form-field");
   if (eventField) eventField.hidden = isMm2;
   const categoryLabel = document.querySelector("#product-category")?.previousElementSibling;
@@ -2540,7 +2585,7 @@ function openProductForm(product=null){
     productName.value =
       product.name || "";
 
-    if (productGame.value === "mm2") { if (productMm2Category) productMm2Category.value = product.category || "Godly"; productCategory.value = product.category || "Godly"; }
+    if (productGame.value === "mm2") { setMm2Rarity(product.category || "Godly"); }
     else setProductRarity(product.category || "Comum");
     window.__thouneSelectEvent?.(product.event_name || "");
 
@@ -2587,6 +2632,7 @@ function openProductForm(product=null){
     productName.value = "";
 
     setProductRarity("Comum");
+    setMm2Rarity("Godly");
     window.__thouneSelectEvent?.("");
 
     productPrice.value = "";
@@ -2636,6 +2682,7 @@ function closeProductForm(){
   productName.value = "";
 
   setProductRarity("Comum");
+  setMm2Rarity("Godly");
 
   productPrice.value = "";
 
@@ -3097,7 +3144,7 @@ if(
 
       productFormMessage.classList.remove("error-message");
       productFormMessage.textContent =
-        editing ? "Alterações salvas com sucesso." : "Marreta cadastrada com sucesso.";
+        editing ? "Alterações salvas com sucesso." : (productGame.value === "mm2" ? "Item MM2 cadastrado com sucesso." : "Marreta cadastrada com sucesso.");
       // Close immediately after Supabase confirms the save; refresh the list in the background.
       closeProductForm();
       void loadProducts();
@@ -3116,7 +3163,7 @@ if(
       saveProductButton.textContent =
         editing
           ? "Salvar alterações"
-          : "Salvar marreta";
+          : (productGame.value === "mm2" ? "Salvar item MM2" : "Salvar marreta");
 
     }
 
@@ -3127,13 +3174,17 @@ if(
 async function toggleProductOutOfStock(product) {
   const nextValue = !Boolean(product.out_of_stock);
   const action = nextValue ? "marcar como fora de estoque" : "marcar como disponível";
-  if (!confirm(`Deseja ${action} a marreta "${product.name}"?\n\nEla continuará cadastrada e ativa; apenas ficará indisponível para compra enquanto estiver fora de estoque.`)) return;
-  const { error } = await supabaseClient
+  const itemType = String(product.game || "ftf").toLowerCase() === "mm2" ? "item MM2" : "marreta";
+  if (!confirm(`Deseja ${action} o ${itemType} "${product.name}"?\n\nO item continuará cadastrado e ativo; apenas ficará indisponível para compra enquanto estiver fora de estoque.`)) return;
+  const { data, error } = await supabaseClient
     .from("products")
     .update({ out_of_stock: nextValue })
-    .eq("id", product.id);
-  if (error) {
-    alert("Não foi possível atualizar o estoque: " + error.message + "\nConfira se executou a migração v1180 no Supabase.");
+    .eq("id", product.id)
+    .select("id,out_of_stock")
+    .maybeSingle();
+  if (error || !data) {
+    const detail = error?.message || "Nenhuma linha foi atualizada. Verifique a permissão de administrador (RLS).";
+    alert("Não foi possível atualizar o estoque: " + detail + "\n\nExecute o SQL V32.5 no Supabase e confira se sua conta tem permissão de administrador.");
     return;
   }
   await loadProducts();
