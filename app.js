@@ -179,12 +179,18 @@ function normalizeText(value) {
   return String(value || "").trim();
 }
 
-// Mantém o pedido em armazenamento persistente no mesmo navegador/aparelho.
+// Mantém o pedido e sua credencial privada no mesmo navegador/aparelho.
 // Fechar a aba, trocar de aplicativo ou atualizar a página não encerra a compra.
-// O acesso continua limitado ao identificador imprevisível do pedido; recuperação
-// em outro aparelho exigiria um código/link privado emitido pelo backend.
+// Pedidos antigos, sem token, continuam no fluxo legado até serem concluídos.
 const GUEST_PENDING_ORDER_KEY = "thoune-pending-guest-order-v2";
+const GUEST_PENDING_ORDER_TOKEN_KEY = "gumbo-pending-guest-order-token-v1";
 const GUEST_DISMISSED_ORDER_KEY = "gumbo-dismissed-guest-order-v2:";
+function getPendingGuestOrderAccessToken(orderId = getPendingGuestOrderId()) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GUEST_PENDING_ORDER_TOKEN_KEY) || "null");
+    return saved && String(saved.order_id) === String(orderId) ? String(saved.token || "") : "";
+  } catch (_) { return ""; }
+}
 function getPendingGuestOrderId() {
   try {
     const current = localStorage.getItem(GUEST_PENDING_ORDER_KEY);
@@ -199,9 +205,15 @@ function getPendingGuestOrderId() {
     return legacy;
   } catch (_) { return ""; }
 }
-function setPendingGuestOrderId(orderId) {
+function setPendingGuestOrderId(orderId, accessToken = "") {
   try {
     localStorage.setItem(GUEST_PENDING_ORDER_KEY, String(orderId));
+    if (accessToken) {
+      localStorage.setItem(GUEST_PENDING_ORDER_TOKEN_KEY, JSON.stringify({ order_id: String(orderId), token: String(accessToken) }));
+    } else {
+      const saved = JSON.parse(localStorage.getItem(GUEST_PENDING_ORDER_TOKEN_KEY) || "null");
+      if (!saved || String(saved.order_id) !== String(orderId)) localStorage.removeItem(GUEST_PENDING_ORDER_TOKEN_KEY);
+    }
     localStorage.removeItem("thoune-pending-guest-order");
     localStorage.removeItem(`${GUEST_DISMISSED_ORDER_KEY}${orderId}`);
   } catch (_) {}
@@ -211,6 +223,8 @@ function clearPendingGuestOrderId(orderId = "") {
     const current = getPendingGuestOrderId();
     if (!orderId || current === String(orderId)) {
       localStorage.removeItem(GUEST_PENDING_ORDER_KEY);
+      const saved = JSON.parse(localStorage.getItem(GUEST_PENDING_ORDER_TOKEN_KEY) || "null");
+      if (!orderId || !saved || String(saved.order_id) === String(orderId)) localStorage.removeItem(GUEST_PENDING_ORDER_TOKEN_KEY);
       sessionStorage.removeItem("thoune-pending-guest-order");
     }
   } catch (_) {}
@@ -666,18 +680,23 @@ async function createGuestOrder() {
     const raw = String(error.message || "");
     const missingFunction = error.code === "PGRST202" || /schema cache|Could not find the function/i.test(raw);
     if (missingFunction) {
-      return setMessage($("#checkout-message"), "O checkout público ainda não foi ativado no Supabase. Execute o SQL da v1043 e recarregue o site.", "error");
+      return setMessage($("#checkout-message"), "O checkout público ainda não está disponível no Supabase. Confira se a atualização do banco desta versão foi aplicada e recarregue o site.", "error");
     }
     return setMessage($("#checkout-message"), raw || "Não foi possível criar o pedido. Confira os dados e tente novamente.", "error");
   }
 
   const orderId = typeof data === "string" ? data : data?.order_id || data?.id;
+  const accessToken = typeof data === "object" ? String(data?.guest_access_token || "") : "";
   const total = Number(data?.total);
   if (!orderId) return setMessage($("#checkout-message"), "Não foi possível identificar o pedido. Tente novamente.", "error");
+  // Salva a credencial imediatamente: uma espera de rede na consulta da fila
+  // não pode deixar o pedido recém-criado sem recuperação no aparelho.
+  setPendingGuestOrderId(orderId, accessToken);
 
   let queuePosition = null;
   try {
-    const queueResult = await supabaseClient.rpc("get_guest_order_queue_position", { p_order_id: orderId });
+    const queueArgs = accessToken ? { p_order_id: orderId, p_access_token: accessToken } : { p_order_id: orderId };
+    const queueResult = await supabaseClient.rpc("get_guest_order_queue_position", queueArgs);
     if (!queueResult.error) queuePosition = Number(queueResult.data);
   } catch (queueError) { console.error("get_guest_order_queue_position:", queueError); }
 
@@ -692,7 +711,7 @@ async function createGuestOrder() {
 
   guestOrderSessionToken += 1;
   guestOrderCancelInProgress = false;
-  setPendingGuestOrderId(orderId);
+  setPendingGuestOrderId(orderId, accessToken);
   renderGuestPixPanel(orderId, Number.isFinite(total) ? total : 0, queuePosition);
   toast(`Pedido #${String(orderId).slice(0,8).toUpperCase()} criado. Agora faça o Pix.`);
 }
@@ -843,6 +862,7 @@ async function cancelGuestOrder(orderId, { silent = false } = {}) {
   if (!orderId) return false;
   if (!silent && !window.confirm("Deseja cancelar este pedido? Ele sairá da fila e os produtos voltarão ao seu carrinho para você poder continuar comprando.")) return false;
 
+  const guestAccessToken = getPendingGuestOrderAccessToken(orderId);
   markGuestOrderCancelledLocally(orderId);
   const cancelToken = ++guestOrderSessionToken;
   if (getPendingGuestOrderId() === String(orderId)) {
@@ -862,7 +882,9 @@ async function cancelGuestOrder(orderId, { silent = false } = {}) {
   let success = false;
   for (let attempt = 0; attempt < 2 && !success; attempt++) {
     try {
-      const result = await supabaseClient.rpc("cancel_guest_order", { p_order_id: orderId });
+      const accessToken = guestAccessToken;
+      const cancelArgs = accessToken ? { p_order_id: orderId, p_access_token: accessToken } : { p_order_id: orderId };
+      const result = await supabaseClient.rpc("cancel_guest_order", cancelArgs);
       if (!result?.error && result?.data?.success !== false) {
         success = true;
         break;
@@ -879,7 +901,7 @@ async function cancelGuestOrder(orderId, { silent = false } = {}) {
   if (!success) {
     console.error("cancel_guest_order:", lastError);
     unmarkGuestOrderCancelledLocally(orderId);
-    setPendingGuestOrderId(orderId);
+    setPendingGuestOrderId(orderId, guestAccessToken);
     if (cancelButton) {
       cancelButton.disabled = false;
       cancelButton.textContent = oldCancelText;
@@ -903,7 +925,9 @@ async function requestGuestPaymentVerification(orderId) {
   const button = $("#guest-payment-done");
   const message = $("#guest-order-message");
   if (button) { button.disabled = true; button.textContent = "Enviando aviso..."; }
-  const { data, error } = await supabaseClient.rpc("request_guest_payment_verification", { p_order_id: orderId });
+  const accessToken = getPendingGuestOrderAccessToken(orderId);
+  const verifyArgs = accessToken ? { p_order_id: orderId, p_access_token: accessToken } : { p_order_id: orderId };
+  const { data, error } = await supabaseClient.rpc("request_guest_payment_verification", verifyArgs);
   if (error || data?.success === false) {
     console.error("request_guest_payment_verification:", error);
     if (button) { button.disabled = false; button.textContent = "Já fiz o Pix"; }
@@ -1009,7 +1033,9 @@ async function uploadGuestPaymentProof(orderId) {
 
   if (button) { button.disabled = true; button.textContent = "Enviando..."; }
   const contentType = file.type.startsWith("image/") ? file.type : mimeByExt[ext];
-  const path = `${orderId}/${Date.now()}-${(globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2))}.${ext}`;
+  const accessToken = getPendingGuestOrderAccessToken(orderId);
+  const fileName = `${Date.now()}-${(globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2))}.${ext}`;
+  const path = accessToken ? `${orderId}/${accessToken}/${fileName}` : `${orderId}/${fileName}`;
   try {
     const { error: uploadError } = await supabaseClient.storage.from("payment-proofs").upload(path, file, {
       contentType,
@@ -1027,10 +1053,9 @@ async function uploadGuestPaymentProof(orderId) {
       return setMessage(message, `Não foi possível enviar a imagem: ${detail}.${hint}`, "error");
     }
 
-    const { error: saveError } = await supabaseClient.rpc("submit_guest_payment_proof", {
-      p_order_id: orderId,
-      p_proof_path: path
-    });
+    const proofArgs = { p_order_id: orderId, p_proof_path: path };
+    if (accessToken) proofArgs.p_access_token = accessToken;
+    const { error: saveError } = await supabaseClient.rpc("submit_guest_payment_proof", proofArgs);
     if (saveError) {
       console.error("submit_guest_payment_proof:", saveError);
       await supabaseClient.storage.from("payment-proofs").remove([path]);
@@ -1169,7 +1194,9 @@ async function pollGuestOrderStatus(orderId) {
   guestOrderPollInFlight = true;
   let result;
   try {
-    result = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
+    const accessToken = getPendingGuestOrderAccessToken(orderId);
+    const statusArgs = accessToken ? { p_order_id: orderId, p_access_token: accessToken } : { p_order_id: orderId };
+    result = await supabaseClient.rpc("get_guest_order_status", statusArgs);
   } catch (requestError) {
     console.warn("Falha temporária ao consultar o pedido; a recuperação tentará novamente:", requestError);
     return;
@@ -1180,7 +1207,17 @@ async function pollGuestOrderStatus(orderId) {
   // Uma resposta antiga nunca pode reabrir o checkout depois de cancelar ou iniciar outro pedido.
   if (requestToken !== guestOrderSessionToken || guestOrderCancelInProgress || !isCurrentGuestOrder(orderId) || wasGuestOrderFlowDismissed(orderId)) return;
   if (error) { console.error("get_guest_order_status:", error); return; }
-  if (!data?.found) { clearPendingGuestOrderId(); stopGuestOrderStatusPolling(); return; }
+  if (!data?.found) {
+    // Não apague um pedido/token válido por uma resposta vazia transitória ou
+    // por incompatibilidade temporária de schema durante a atualização.
+    if (getPendingGuestOrderAccessToken(orderId)) {
+      console.warn("O pedido com token ainda não pôde ser localizado; a recuperação será tentada novamente.");
+      return;
+    }
+    clearPendingGuestOrderId();
+    stopGuestOrderStatusPolling();
+    return;
+  }
   const status = String(data.status || "");
   if (status === "payment_confirmed" || status === "awaiting_delivery") {
     try {
@@ -1229,7 +1266,7 @@ function startGuestOrderStatusPolling(orderId) {
 }
 
 // Se o navegador suspender consultas em segundo plano, verifica a entrega assim
-// que o cliente voltar à loja. O UUID e o @ continuam vinculados ao pedido no RPC.
+// que o cliente voltar à loja. Pedidos novos usam o token privado no RPC.
 let gumboResumeSyncInFlight = null;
 let gumboResumeLastSyncAt = 0;
 function resumeGumboSession(reason = "return") {
@@ -1268,7 +1305,9 @@ async function restoreGuestOrderStatus({ force = false, reason = "startup" } = {
   guestOrderRestoreInFlight = (async () => {
     let result;
     try {
-      result = await supabaseClient.rpc("get_guest_order_status", { p_order_id: orderId });
+      const accessToken = getPendingGuestOrderAccessToken(orderId);
+      const statusArgs = accessToken ? { p_order_id: orderId, p_access_token: accessToken } : { p_order_id: orderId };
+      result = await supabaseClient.rpc("get_guest_order_status", statusArgs);
     } catch (requestError) {
       console.warn(`Não foi possível recuperar o pedido (${reason}); será tentado novamente:`, requestError);
       return;
@@ -1333,7 +1372,9 @@ function copyPixKey() {
 }
 
 async function guestHasReview(orderId) {
-  const { data, error } = await supabaseClient.rpc("get_guest_review_status", { p_order_id: orderId });
+  const accessToken = getPendingGuestOrderAccessToken(orderId);
+  const reviewStatusArgs = accessToken ? { p_order_id: orderId, p_access_token: accessToken } : { p_order_id: orderId };
+  const { data, error } = await supabaseClient.rpc("get_guest_review_status", reviewStatusArgs);
   if (error) {
     console.error("get_guest_review_status:", error);
     return false;
@@ -1508,12 +1549,15 @@ async function submitGuestReview(event) {
   const button = form.querySelector('button[type="submit"]');
   if (button) { button.disabled = true; button.textContent = "Enviando..."; }
 
-  const { data, error } = await supabaseClient.rpc("submit_guest_review", {
+  const reviewArgs = {
     p_order_id: orderId,
     p_tiktok_username: tiktokUsername,
     p_rating: rating,
     p_text: textValue
-  });
+  };
+  const accessToken = getPendingGuestOrderAccessToken(orderId);
+  if (accessToken) reviewArgs.p_access_token = accessToken;
+  const { data, error } = await supabaseClient.rpc("submit_guest_review", reviewArgs);
 
   if (error || !data?.success) {
     console.error("submit_guest_review:", error || data);

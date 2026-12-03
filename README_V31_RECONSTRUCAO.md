@@ -1,5 +1,5 @@
-# Gumbo Store V31 — base de reconstrução
+# Gumbo Store V32 — atualização de segurança
 
-Esta pasta contém a base V30 com a primeira camada de recuperação de sessão, sincronização ao retornar e as nove imagens adicionais de avaliações.
+Esta versão parte da base V31 e adiciona token privado para pedidos de convidados, validação do comprovante, proteção das notificações e compatibilidade temporária com pedidos antigos.
 
-Leia `ALTERACOES_v1201.md` antes de publicar. A V31 é uma etapa de trabalho, não uma declaração de prontidão comercial. A auditoria Supabase é somente leitura; nenhuma alteração remota foi executada.
+**Siga `README_V32_ATUALIZACAO.md`.** Não execute os SQLs antigos em sequência. Publique o ZIP antes de executar a migração `supabase_v32_guest_order_security.sql`.

@@ -1,3 +1,9 @@
+# GUMBO STORE — instruções da versão V32
+
+**IMPORTANTE:** para atualizar a loja publicada, siga somente `README_V32_ATUALIZACAO.md` e execute somente `supabase_v32_guest_order_security.sql`, na ordem indicada. Não execute todos os SQLs históricos em sequência. Os documentos antigos abaixo são o histórico das versões anteriores.
+
+---
+
 # Thoune Store v1029
 
 Versão baseada na v1028, com correções no fluxo de entrega:
