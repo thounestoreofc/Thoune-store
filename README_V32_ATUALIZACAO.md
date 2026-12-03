@@ -66,3 +66,12 @@ A versão V32.3 adiciona Murder Mystery 2 como categoria de jogo na mesma loja. 
 5. No painel, cadastre um item MM2, confirme que aparece na aba MM2, teste Fora de estoque e Disponível, e faça um pedido de teste antes de abrir vendas.
 
 Se o SQL interromper com a mensagem de pré-requisito V32, não tente remover a verificação: a migração de segurança deve ser revisada e aplicada primeiro.
+
+
+## Atualização V32.6 — correção de estoque e entrega administrativa
+- O botão Fora de estoque passa a chamar uma RPC administrativa protegida, sem depender de uma política UPDATE antiga da tabela products.
+- O registro de entrega passa a usar uma RPC administrativa protegida que exige pagamento confirmado e evita falhas de UPDATE direto em orders.
+- As configurações de entrega (PIX, bot FTF, link do bot, servidor MM2 e entrada aberta) passam a ser salvas por RPC administrativa protegida.
+- O painel identifica os itens MM2 com ícone e rótulo próprios na fila de pedidos.
+- Depois de publicar os arquivos, execute `supabase_v32_6_admin_stock_delivery_fix.sql` uma vez no Supabase, após backup. A migração é transacional e não apaga dados.
+- A entrega de itens dentro do Roblox continua sendo manual; o painel registra a entrega depois que ela foi realizada. O link privado MM2 é liberado ao cliente apenas após pagamento confirmado e validação do token do pedido.
