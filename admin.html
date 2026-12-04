@@ -1010,6 +1010,12 @@
 
           </div>
 
+          <div class="form-field">
+            <label for="product-stock">Quantidade disponível para venda</label>
+            <input id="product-stock" type="number" min="0" step="1" value="0" inputmode="numeric" required>
+            <small>Quantidade física disponível. Novos produtos começam com zero.</small>
+          </div>
+
 
           <div class="form-field">
 
@@ -1950,14 +1956,14 @@ async function loadAdminPerformance() {
   try {
     const [ordersResult, productsResult] = await Promise.all([
       supabaseClient.from("orders").select("id,status,total,created_at").gte("created_at", since).order("created_at", { ascending: true }).limit(1000),
-      supabaseClient.from("products").select("id,active,out_of_stock").is("deleted_at", null)
+      supabaseClient.from("products").select("id,active,out_of_stock,stock,stock_reserved").is("deleted_at", null)
     ]);
     if (ordersResult.error) throw ordersResult.error;
     const orders = Array.isArray(ordersResult.data) ? ordersResult.data : [];
     const paidOrders = orders.filter(order => GUMBO_PAID_ORDER_STATUSES.has(String(order.status || "")));
     const revenue = paidOrders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
     const productRows = productsResult.error ? [] : (productsResult.data || []);
-    const availableProducts = productRows.filter(product => product.active === true && product.out_of_stock !== true).length;
+    const availableProducts = productRows.filter(product => product.active === true && product.out_of_stock !== true && (Number(product.stock || 0) - Number(product.stock_reserved || 0)) > 0).length;
     const setText = (selector, value) => { const el = document.querySelector(selector); if (el) el.textContent = value; };
     setText("#performance-orders", String(orders.length));
     setText("#performance-sales", String(paidOrders.length));
@@ -2440,6 +2446,9 @@ setProductRarity(productCategory.value || "Comum");
 const productPrice =
   document.querySelector("#product-price");
 
+const productStock =
+  document.querySelector("#product-stock");
+
 
 const productDiscountPercent =
   document.querySelector("#product-discount-percent");
@@ -2592,6 +2601,8 @@ function openProductForm(product=null){
     productPrice.value =
       product.price ?? "";
 
+    if (productStock) productStock.value = String(Math.max(0, Math.floor((Number(product.stock) || 0) - (Number(product.stock_reserved) || 0))));
+
     productDiscountPercent.value =
       product.discount_percent ?? 0;
 
@@ -2636,6 +2647,8 @@ function openProductForm(product=null){
     window.__thouneSelectEvent?.("");
 
     productPrice.value = "";
+
+    if (productStock) productStock.value = "0";
 
     productDiscountPercent.value = 0;
     productDiscountActive.checked = false;
@@ -2685,6 +2698,8 @@ function closeProductForm(){
   setMm2Rarity("Godly");
 
   productPrice.value = "";
+
+  if (productStock) productStock.value = "0";
 
   productDiscountPercent.value = 0;
   productDiscountActive.checked = false;
@@ -2854,11 +2869,12 @@ async function loadProducts(){
     const stock =
       document.createElement("span");
 
+    const availableStock = Math.max(0, Number(product.stock || 0) - Number(product.stock_reserved || 0));
     stock.textContent =
-      `Estoque: ${product.stock ?? 0}`;
+      availableStock > 0 ? `Estoque disponível: ${availableStock}` : "Sem estoque";
 
     stock.className =
-      product.stock > 0
+      availableStock > 0
         ? "stock-ok"
         : "stock-empty";
 
@@ -2886,12 +2902,14 @@ async function loadProducts(){
     meta.append(
       rarity,
       price,
+      stock,
       ...(discount.textContent ? [discount] : []),
       status
     );
+    const unavailable = Boolean(product.out_of_stock) || availableStock <= 0;
     const stockState = document.createElement("span");
-    stockState.textContent = product.out_of_stock ? "● Fora de estoque" : "● Disponível";
-    stockState.className = product.out_of_stock ? "status-inactive" : "status-active";
+    stockState.textContent = unavailable ? "● Sem estoque / indisponível" : "● Disponível";
+    stockState.className = unavailable ? "status-inactive" : "status-active";
     meta.append(stockState);
 
 
@@ -2922,8 +2940,10 @@ async function loadProducts(){
 
     const stockButton = document.createElement("button");
     stockButton.className = "small-button";
-    stockButton.textContent = product.out_of_stock ? "📦 Marcar disponível" : "📦 Fora de estoque";
-    stockButton.onclick = () => toggleProductOutOfStock(product);
+    stockButton.textContent = availableStock <= 0 ? "📦 Sem estoque" : (product.out_of_stock ? "📦 Marcar disponível" : "📦 Fora de estoque");
+    stockButton.disabled = availableStock <= 0;
+    stockButton.title = stockButton.disabled ? "Reponha o estoque pelo formulário antes de alterar a disponibilidade." : "";
+    stockButton.onclick = () => toggleProductOutOfStock(product, stockButton);
 
     const toggleButton =
       document.createElement("button");
@@ -2989,6 +3009,8 @@ saveProductButton.addEventListener(
     const price =
       Number(String(productPrice.value).trim().replace(",", "."));
 
+    const stockValue = Number(productStock?.value ?? 0);
+
     const discountPercent =
       Number(productDiscountPercent.value || 0);
 
@@ -3029,7 +3051,12 @@ saveProductButton.addEventListener(
 
       return;
     }
-if(
+if (!Number.isInteger(stockValue) || stockValue < 0) {
+      productFormMessage.textContent = "Informe uma quantidade inteira de estoque igual ou maior que zero.";
+      return;
+    }
+
+    if(
       !Number.isFinite(discountPercent) ||
       discountPercent < 0 ||
       discountPercent > 100
@@ -3095,7 +3122,6 @@ if(
         image:
           image || null,
 
-        stock: 2147483647,
         out_of_stock: editingProductId
           ? Boolean((window.__gumboAdminProducts || []).find(item => String(item.id) === String(editingProductId))?.out_of_stock)
           : false,
@@ -3142,6 +3168,13 @@ if(
         return;
       }
 
+      const { data: stockResult, error: stockError } = await supabaseClient.rpc("admin_set_product_stock", {
+        p_product_id: result.data.id,
+        p_stock: stockValue
+      });
+      if (stockError) throw stockError;
+      if (!stockResult?.success) throw new Error(stockResult?.message || "O banco não confirmou a atualização do estoque.");
+
       productFormMessage.classList.remove("error-message");
       productFormMessage.textContent =
         editing ? "Alterações salvas com sucesso." : (productGame.value === "mm2" ? "Item MM2 cadastrado com sucesso." : "Marreta cadastrada com sucesso.");
@@ -3171,23 +3204,29 @@ if(
 );
 
 
-async function toggleProductOutOfStock(product) {
+async function toggleProductOutOfStock(product, button) {
   const nextValue = !Boolean(product.out_of_stock);
+  if (!nextValue && (Number(product.stock) - Number(product.stock_reserved || 0)) <= 0) {
+    alert("Este produto está com estoque zero. Reponha pelo menos uma unidade antes de marcá-lo como disponível.");
+    return;
+  }
   const action = nextValue ? "marcar como fora de estoque" : "marcar como disponível";
   const itemType = String(product.game || "ftf").toLowerCase() === "mm2" ? "item MM2" : "marreta";
   if (!confirm(`Deseja ${action} o ${itemType} "${product.name}"?\n\nO item continuará cadastrado e ativo; apenas ficará indisponível para compra enquanto estiver fora de estoque.`)) return;
-  const { data, error } = await supabaseClient
-    .from("products")
-    .update({ out_of_stock: nextValue })
-    .eq("id", product.id)
-    .select("id,out_of_stock")
-    .maybeSingle();
-  if (error || !data) {
-    const detail = error?.message || "Nenhuma linha foi atualizada. Verifique a permissão de administrador (RLS).";
-    alert("Não foi possível atualizar o estoque: " + detail + "\n\nExecute o SQL V32.5 no Supabase e confira se sua conta tem permissão de administrador.");
-    return;
+  if (button) { button.disabled = true; button.textContent = "Atualizando..."; }
+  try {
+    const { data, error } = await supabaseClient.rpc("admin_set_product_out_of_stock", {
+      p_product_id: product.id,
+      p_out_of_stock: nextValue
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || "O banco não confirmou a alteração.");
+    await loadProducts();
+  } catch (error) {
+    console.error("Falha ao atualizar disponibilidade:", error);
+    alert("Não foi possível atualizar o estoque: " + (error?.message || "erro desconhecido") + "\n\nAs três etapas SQL V32.7 do Supabase precisam ser aplicadas na ordem indicada no README.");
+    if (button) { const available = Number(product.stock || 0) - Number(product.stock_reserved || 0); button.disabled = available <= 0; button.textContent = available <= 0 ? "📦 Sem estoque" : (product.out_of_stock ? "📦 Marcar disponível" : "📦 Fora de estoque"); }
   }
-  await loadProducts();
 }
 
 async function toggleProduct(product){
@@ -3354,14 +3393,14 @@ async function loadOrders(focusOrderId = null){
   // O pedido continua mostrando nome e preço mesmo se uma imagem não existir.
   const { data: productImages, error: productImagesError } = await supabaseClient
     .from("products")
-    .select("id, image");
+    .select("id, image, game");
 
   if(productImagesError){
     console.warn("Não foi possível carregar as imagens dos produtos:", productImagesError);
   }
 
-  const productImageById = new Map(
-    (productImages || []).map(product => [String(product.id), product.image || ""])
+  const productInfoById = new Map(
+    (productImages || []).map(product => [String(product.id), { image: product.image || "", game: String(product.game || "ftf").toLowerCase() }])
   );
 
   for(const order of orders){
@@ -3483,18 +3522,20 @@ async function loadOrders(focusOrderId = null){
 
       const thumb = document.createElement("div");
       thumb.className = "order-item-thumb";
-      thumb.textContent = "🔨";
+      const productInfo = productInfoById.get(String(item.product_id || ""));
+      const itemEmoji = productInfo?.game === "mm2" ? "🗡️" : "🔨";
+      thumb.textContent = itemEmoji;
 
-      const imageUrl = productImageById.get(String(item.product_id || ""));
+      const imageUrl = productInfo?.image || "";
       if(imageUrl){
         const image = document.createElement("img");
         image.src = imageUrl;
-        image.alt = item.product_name || "Imagem da marreta";
+        image.alt = item.product_name || (itemEmoji === "🗡️" ? "Imagem de item MM2" : "Imagem da marreta");
         image.loading = "lazy";
         image.referrerPolicy = "no-referrer";
         image.addEventListener("error", () => {
           image.remove();
-          thumb.textContent = "🔨";
+          thumb.textContent = itemEmoji;
         }, { once: true });
         thumb.textContent = "";
         thumb.appendChild(image);
@@ -3505,7 +3546,7 @@ async function loadOrders(focusOrderId = null){
 
       const name = document.createElement("span");
       name.className = "order-item-name";
-      name.textContent = item.product_name || "Produto sem nome";
+      name.textContent = `${itemEmoji === "🗡️" ? "MM2" : "FTF"} · ${item.product_name || "Produto sem nome"}`;
 
       const price = document.createElement("span");
       price.className = "order-item-price";
@@ -3564,6 +3605,14 @@ async function loadOrders(focusOrderId = null){
 
     }
 
+
+    if (["awaiting_payment", "awaiting_verification", "payment_rejected"].includes(order.status)) {
+      const cancelOrderButton = document.createElement("button");
+      cancelOrderButton.className = "small-button danger";
+      cancelOrderButton.textContent = "✖ Cancelar e liberar estoque";
+      cancelOrderButton.onclick = () => adminCancelOrder(order.id);
+      actions.appendChild(cancelOrderButton);
+    }
 
     if(
       order.status ===
@@ -3624,23 +3673,36 @@ async function loadOrders(focusOrderId = null){
 }
 
 
-async function markDelivered(orderId){
-  if(!confirm("Marcar este pedido como entregue?")) return;
-  const {data: deliveredOrder, error}=await supabaseClient
-    .from("orders")
-    .update({status:"delivered",delivered_at:new Date().toISOString(),updated_at:new Date().toISOString()})
-    .eq("id",orderId)
-    .in("status", ["awaiting_delivery", "payment_confirmed"])
-    .select("customer_id, status")
-    .maybeSingle();
-  if(error){alert("Não foi possível atualizar o pedido:\n"+error.message);return;}
-  if(!deliveredOrder){
-    alert("Este pedido não está mais aguardando entrega. Atualize a lista para conferir o status atual.");
+async function adminCancelOrder(orderId){
+  if (!confirm("Cancelar este pedido sem pagamento confirmado e liberar as unidades reservadas para venda? Esta ação não pode ser desfeita.")) return;
+  const { data, error } = await supabaseClient.rpc("admin_cancel_order", { p_order_id: orderId });
+  if (error) {
+    alert("Não foi possível cancelar o pedido: " + error.message + "\n\nExecute as três etapas SQL V32.7 na ordem indicada no README.");
+    return;
+  }
+  if (!data?.success) {
+    alert(data?.message || "O pedido não pôde ser cancelado.");
     await loadOrders(orderId);
     return;
   }
-  if(deliveredOrder.customer_id){
-    const {error: notificationError}=await supabaseClient.from("notifications").insert({customer_id:deliveredOrder.customer_id,title:"Pedido entregue 🎉",message:"Parabéns! Obrigado pela compra. Esperamos ver você novamente na Gumbo Store. Sua avaliação está disponível no painel do pedido.",type:"order_delivered"});
+  await loadOrders(orderId);
+}
+
+async function markDelivered(orderId){
+  if(!confirm("Confirme que a entrega deste pedido foi realizada no Roblox. Marcar como entregue?")) return;
+  const { data, error } = await supabaseClient.rpc("admin_mark_order_delivered", { p_order_id: orderId });
+  if(error){alert("Não foi possível registrar a entrega:\n"+error.message+"\n\nAs três etapas SQL V32.7 do Supabase precisam ser aplicadas na ordem indicada no README.");return;}
+  if(!data?.success){
+    alert(data?.message || "Este pedido não está mais aguardando entrega ou o pagamento ainda não foi confirmado.");
+    await loadOrders(orderId);
+    return;
+  }
+  if(data.already_delivered){
+    await loadOrders(orderId);
+    return;
+  }
+  if(data.customer_id){
+    const {error: notificationError}=await supabaseClient.from("notifications").insert({customer_id:data.customer_id,title:"Pedido entregue 🎉",message:"Parabéns! Obrigado pela compra. Esperamos ver você novamente na Gumbo Store. Sua avaliação está disponível no painel do pedido.",type:"order_delivered"});
     if(notificationError) console.error("Não foi possível notificar o cliente sobre a entrega:", notificationError);
   }
   await loadOrders(orderId);
@@ -4544,46 +4606,17 @@ document
       }
 
 
-      const {
-        error
-      } =
-        await supabaseClient
-          .from("store_settings")
-          .update({
+      const { data: savedSettings, error } = await supabaseClient.rpc("admin_save_delivery_settings", {
+        p_pix_key: pix || null,
+        p_delivery_bot_username: username || null,
+        p_delivery_bot_url: botUrl || null,
+        p_mm2_server_url: mm2ServerUrl || null,
+        p_join_open: joinOpen.checked
+      });
 
-            pix_key:
-              pix || null,
-
-            delivery_bot_username:
-              username || null,
-
-            delivery_bot_url:
-              botUrl || null,
-
-            mm2_server_url: mm2ServerUrl || null,
-
-            join_open:
-              joinOpen.checked,
-
-            updated_at:
-              new Date().toISOString()
-
-          })
-          .eq(
-            "id",
-            1
-          );
-
-
-      if(error){
-
-        deliveryMessage.textContent =
-          "Erro: " +
-          error.message;
-
-        deliveryMessage.className =
-          "message error-message";
-
+      if(error || !savedSettings?.success){
+        deliveryMessage.textContent = "Erro: " + (error?.message || savedSettings?.message || "Não foi possível salvar as configurações.");
+        deliveryMessage.className = "message error-message";
         return;
       }
 
