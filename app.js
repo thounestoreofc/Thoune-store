@@ -1,5 +1,5 @@
 import { loadCart, orderText, clearCart, saveCart, money } from "./cart.js";
-import { renderProducts, renderCart, updateCartBadge, toast } from "./ui.js";
+import { renderProducts, renderCart, updateCartBadge, toast } from "./ui.js?v=gumbov327";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -502,6 +502,8 @@ function openProductModal(productId) {
   if (!product || !modal || !content) return;
   const price = getProductPrice(product);
   const original = Number(product.price) || 0;
+  const stockQuantity = Math.max(0, Math.floor((Number(product.stock) || 0) - (Number(product.stock_reserved) || 0)));
+  const unavailable = Boolean(product.out_of_stock) || stockQuantity <= 0;
   content.innerHTML = `
     <div class="product-detail">
       ${product.image ? `<div class="product-detail-image"><img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}"></div>` : ""}
@@ -510,7 +512,8 @@ function openProductModal(productId) {
         <h2>${escapeHtml(product.name)}</h2>
         <div class="product-detail-price"><strong>${money(price)}</strong>${price < original ? `<span class="product-detail-original">${money(original)}</span>` : ""}</div>
         ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}
-        <button type="button" class="primary-button" data-product-add="${escapeHtml(product.id)}" ${product.out_of_stock ? "disabled aria-disabled=\"true\"" : ""}>${product.out_of_stock ? "Fora de estoque" : "Adicionar ao carrinho"}</button>
+        <p class="product-stock-label">${unavailable ? "Sem estoque" : `Disponível: ${stockQuantity} unidade(s)`}</p>
+        <button type="button" class="primary-button" data-product-add="${escapeHtml(product.id)}" ${unavailable ? "disabled aria-disabled=\"true\"" : ""}>${unavailable ? "Sem estoque" : "Adicionar ao carrinho"}</button>
       </div>
     </div>`;
   openPanel(modal);
@@ -1702,8 +1705,9 @@ function setupEvents() {
     if (add) {
       const product = products.find(p => String(p.id) === String(add.dataset.productAdd));
       if (!product) return;
-      if (product.out_of_stock) {
-        toast("Este produto está fora de estoque no momento.", "error");
+      const availableStock = Math.max(0, Math.floor((Number(product.stock) || 0) - (Number(product.stock_reserved) || 0)));
+      if (product.out_of_stock || availableStock <= 0) {
+        toast("Este produto está sem estoque no momento.", "error");
         return;
       }
       const cart=loadCart();
@@ -1713,6 +1717,10 @@ function setupEvents() {
         return;
       }
       const found=cart.find(i=>String(i.id)===String(product.id));
+      if(found && found.qty >= availableStock) {
+        toast(`Você já atingiu o limite disponível deste produto (${availableStock}).`, "error");
+        return;
+      }
       if(found) found.qty+=1;
       else cart.push({id:product.id,name:product.name,price:getProductPrice(product),original_price:Number(product.price)||0,discount_percent:getDiscountPercent(product),image:product.image||"",game:productGame,qty:1});
       localStorage.setItem("thoune-cart-v2", JSON.stringify(cart));

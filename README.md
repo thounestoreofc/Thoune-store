@@ -1,6 +1,6 @@
 # GUMBO STORE — instruções da versão V32
 
-**IMPORTANTE:** para atualizar a loja publicada, siga somente `README_V32_ATUALIZACAO.md` e execute somente `supabase_v32_guest_order_security.sql`, na ordem indicada. Não execute todos os SQLs históricos em sequência. Os documentos antigos abaixo são o histórico das versões anteriores.
+**IMPORTANTE:** para atualizar a loja publicada, siga `README_V32_ATUALIZACAO.md`. A versão V32.7 exige a pré-auditoria somente leitura e, depois, os três SQLs V32.7 na ordem documentada. Não execute todos os SQLs históricos em sequência. Os documentos antigos abaixo são o histórico das versões anteriores.
 
 ---
 

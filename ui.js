@@ -69,6 +69,8 @@ export function renderProducts(products = []) {
       : `<span class="placeholder">◇</span>`;
 
     const originalPrice = Number(product.original_price ?? product.price) || 0;
+    const stockQuantity = Math.max(0, Math.floor((Number(product.stock) || 0) - (Number(product.stock_reserved) || 0)));
+    const unavailable = Boolean(product.out_of_stock) || stockQuantity <= 0;
     const discountPercent = Number(product.discount_percent) || 0;
     const hasDiscount = originalPrice > price + 0.001 && discountPercent > 0;
 
@@ -78,13 +80,14 @@ export function renderProducts(products = []) {
           ${image}
           ${hasDiscount ? `<span class="discount-badge">-${discountPercent}%</span>` : ""}
           ${eventIconFile(product.event_name) ? `<span class="event-card-badge" title="Evento: ${escape(product.event_name)}"><img src="./${eventIconFile(product.event_name)}.png" alt="Evento ${escape(product.event_name)}" loading="lazy"></span>` : ""}
-          ${product.out_of_stock ? `<span class="out-of-stock-badge">Fora de estoque</span>` : ""}
+          ${unavailable ? `<span class="out-of-stock-badge">Sem estoque</span>` : ""}
         </div>
 
         <div class="product-info">
           <span class="rarity rarity-${escape(String(product.category || "item").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())}">${escape(product.category || "Item")}</span>
           <h3 class="product-name">${escape(product.name || "Produto")}</h3>
           ${product.description ? `<p>${escape(product.description)}</p>` : ""}
+          <small class="product-stock-label">${unavailable ? "Sem estoque" : `Disponível: ${stockQuantity} unidade(s)`}</small>
 
           <div class="product-bottom">
             <div class="price-block">
@@ -93,8 +96,8 @@ export function renderProducts(products = []) {
               ${hasDiscount ? `<span class="price-discount-label">${discountPercent}% OFF</span>` : ""}
             </div>
 
-            <button type="button" class="primary-button small add-button" data-product-add="${escape(product.id)}" ${product.out_of_stock ? "disabled aria-disabled=\"true\"" : ""}>
-              ${product.out_of_stock ? "Indisponível" : "Adicionar"}
+            <button type="button" class="primary-button small add-button" data-product-add="${escape(product.id)}" ${unavailable ? "disabled aria-disabled=\"true\"" : ""}>
+              ${unavailable ? "Sem estoque" : "Adicionar"}
             </button>
           </div>
         </div>

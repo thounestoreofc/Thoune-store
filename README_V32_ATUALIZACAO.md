@@ -8,7 +8,7 @@
 - O upload do comprovante passa a incluir o token no caminho do arquivo e é validado pelo Storage.
 - A leitura pública de notificações é removida; cada cliente autenticado vê apenas as próprias.
 - Pedidos antigos, criados antes da migração, continuam no fluxo legado por UUID para não perder compras em andamento. A proteção por token passa a valer para pedidos novos; depois que todos os pedidos antigos forem concluídos, será necessária uma etapa final para remover o acesso legado.
-- O estoque continua no modelo da loja: produtos podem ser marcados como `out_of_stock`; não há baixa automática de unidades.
+- Histórico da V32 inicial: o estoque era apenas uma marcação `out_of_stock`, sem baixa automática. Esse comportamento foi substituído pela V32.7 descrita ao final deste documento.
 - O HTML usa uma nova versão de `app.js` para evitar cache da V31.
 
 ## Ordem de atualização
@@ -75,3 +75,45 @@ Se o SQL interromper com a mensagem de pré-requisito V32, não tente remover a 
 - O painel identifica os itens MM2 com ícone e rótulo próprios na fila de pedidos.
 - Depois de publicar os arquivos, execute `supabase_v32_6_admin_stock_delivery_fix.sql` uma vez no Supabase, após backup. A migração é transacional e não apaga dados.
 - A entrega de itens dentro do Roblox continua sendo manual; o painel registra a entrega depois que ela foi realizada. O link privado MM2 é liberado ao cliente apenas após pagamento confirmado e validação do token do pedido.
+
+
+## Atualização V32.7 — estoque real, reservas concorrentes e entrega
+
+Esta atualização substitui o comportamento de estoque infinito por estoque numérico real, mantendo os catálogos independentes por produto/jogo (`products.game = 'ftf'` ou `'mm2'`). Na primeira execução da Parte 1, todos os produtos existentes começam com estoque físico zero. Reexecuções não zeram novamente os valores.
+
+### O que foi implementado
+- Campo `products.stock_reserved` para separar unidades reservadas de unidades físicas disponíveis.
+- O catálogo e o painel exibem `stock - stock_reserved`; quando o valor é zero, mostram “Sem estoque”.
+- Toda inserção em `order_items` passa por um trigger transacional que bloqueia a linha do produto, verifica disponibilidade, impede misturar FTF e MM2 no mesmo pedido e reserva a quantidade. Isso serializa compras simultâneas e impede que pedidos ultrapassem o estoque, sem baixar o estoque físico na criação.
+- A RPC administrativa `admin_set_product_stock` permite definir/reposicionar a quantidade disponível. A quantidade informada é o saldo disponível para novas compras; as reservas existentes são preservadas.
+- A RPC `admin_set_product_out_of_stock` permanece protegida por `is_admin()` e agora existe no SQL de estoque.
+- O cancelamento com token libera a reserva do pedido. O painel também ganhou a ação administrativa “Cancelar e liberar estoque” para pedidos ainda sem pagamento confirmado, evitando que pedidos abandonados bloqueiem unidades indefinidamente.
+- `admin_mark_order_delivered` exige administrador, status elegível e pagamento confirmado. Na entrega, baixa exatamente as unidades do pedido e consome a reserva na mesma transação. Chamadas repetidas retornam `already_delivered` e não repetem a baixa.
+- Pedidos antigos, anteriores ao sistema de reservas, mantêm a assinatura de cancelamento legado protegida pela V32 e podem ser entregues se houver saldo disponível não reservado. Pedidos antigos já marcados como entregues não são recalculados automaticamente.
+- A gravação das configurações de entrega da V32.6 continua preservada pela RPC `admin_save_delivery_settings`.
+
+### Ordem obrigatória dos SQL
+1. Execute `supabase_v32_7_preflight_readonly.sql` no projeto Supabase correto e revise a definição real de `confirm_payment(uuid)`, as colunas, os status e as políticas. Essa consulta é somente leitura.
+2. Faça backup do projeto Supabase correto.
+3. Confirme que as migrações de segurança V32 e catálogo MM2 V32.5 foram aplicadas e que `orders.guest_access_token`, `products.game`, `products.out_of_stock` e `store_settings.mm2_server_url` existem.
+4. Publique os arquivos deste ZIP no GitHub Pages.
+5. Execute `supabase_v32_7_stock_schema.sql`.
+6. Execute `supabase_v32_7_checkout_reservations.sql`.
+7. Execute `supabase_v32_7_delivery_stock.sql`.
+8. Atualize o painel, cadastre estoque de teste para produtos FTF e MM2 e faça os testes descritos abaixo.
+
+**Não execute `supabase_v32_6_admin_stock_delivery_fix.sql` nem reaplique migrações históricas de estoque (especialmente `supabase_v1119_estoque_infinito.sql`) depois das três etapas V32.7. O SQL V32.6 recria a RPC de entrega sem a baixa de estoque; o SQL V1119 foi criado para estoque infinito e altera o fluxo antigo de confirmação. Esses arquivos permanecem no pacote apenas como histórico.**
+
+### Testes operacionais necessários no Supabase real
+- Estoque inicial zero para todos os produtos após a primeira execução da Parte 1.
+- Reposição e edição de quantidade no painel para um produto FTF e um MM2.
+- Criar pedidos simultâneos para a última unidade: somente um deve conseguir reservar.
+- Tentar pedir mais unidades do que o saldo: a RPC deve falhar sem criar pedido parcial.
+- Cancelar um pedido com token: a reserva deve ser liberada.
+- Cancelar um pedido sem pagamento pelo painel: a reserva deve ser liberada; pedidos com pagamento confirmado devem ser recusados.
+- Confirmar pagamento e entregar: `stock` e `stock_reserved` devem diminuir pela quantidade exata, e deve existir um movimento `delivery` por produto.
+- Repetir a RPC de entrega: deve retornar `already_delivered` sem nova baixa.
+- Tentar entregar sem pagamento confirmado: a RPC deve negar.
+- Repetir os testes separadamente com produtos FTF e MM2.
+
+Se a definição real de `confirm_payment(uuid)` ou o schema do preflight diferirem das premissas da loja, pare antes de executar as migrações e revise o resultado. A auditoria local e os testes estáticos não substituem a execução das migrações e os testes de concorrência no projeto Supabase real. Não foi fornecido acesso administrativo ao banco remoto nesta etapa.

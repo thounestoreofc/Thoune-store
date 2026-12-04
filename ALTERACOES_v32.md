@@ -1,3 +1,5 @@
+> Histórico da V32 inicial. O modelo de estoque infinito descrito neste arquivo foi substituído pela implementação V32.7 em `README_V32_ATUALIZACAO.md`.
+
 # Alterações V32 — segurança do checkout
 
 1. Adicionado `guest_access_token` UUID em `orders`.
